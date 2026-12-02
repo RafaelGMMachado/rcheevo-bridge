@@ -48,7 +48,7 @@ function globalPercentage(
 }
 
 // Steam shows a separate grey icon for locked achievements; RA serves one beside every badge.
-function lockedBadgeImageUrl(url: string): string {
+export function lockedBadgeImageUrl(url: string): string {
   return url.replace(/(\/Badge\/[^/?#]+?)(?:_lock)?\.png(?=$|[?#])/u, "$1_lock.png");
 }
 

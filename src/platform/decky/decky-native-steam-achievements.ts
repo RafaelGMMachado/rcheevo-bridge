@@ -43,6 +43,7 @@ interface SteamAppOverview {
 interface SteamAppDetailsStore {
   GetAchievements(appId: number): unknown;
   GetAppDetails(appId: number): unknown;
+  GetHeroImages?(overview: unknown): unknown;
 }
 
 interface SteamAchievementProgressCache {
@@ -666,6 +667,22 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
           return typeof details === "object" && details !== null ? withModelAchievements(details, model) : details;
         });
         patches.push(appDetailsPatch);
+      }
+      // Steam counts a hero only from the app's own library assets, so a shortcut's custom hero
+      // is listed but flagged absent; the achievements page then stretches the landscape capsule
+      // behind its list instead, and part of it shows through the blur as a sharp band.
+      if (typeof detailsStore.GetHeroImages === "function") {
+        const heroPatch: Patch = replacePatch(detailsStore, "GetHeroImages", function (this: unknown, args) {
+          const appId = toAppId((args[0] as { appid?: unknown } | undefined)?.appid);
+          if (appId === undefined || !isShortcutAppId(runtime, appId)) return callOriginal;
+          const result: unknown = heroPatch.original.call(this, ...args);
+          if (typeof result !== "object" || result === null) return result;
+          const { rgHeroImages, bHasHeroImage } = result as { rgHeroImages?: unknown; bHasHeroImage?: unknown };
+          return bHasHeroImage !== true && Array.isArray(rgHeroImages) && rgHeroImages.length > 0
+            ? { ...result, bHasHeroImage: true }
+            : result;
+        });
+        patches.push(heroPatch);
       }
       detailsPatched = true;
     }

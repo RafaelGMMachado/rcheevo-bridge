@@ -28,6 +28,7 @@ import { DeckyNativeRetroAchievementsActivity, type NativeSteamActivityStyles } 
 import { DeckyNativeRetroAchievementsCommunity, type NativeSteamCommunitySectionPrimitives } from "./decky-native-retroachievements-community";
 import { renderDeckyNativeRetroAchievementsGameInfo } from "./decky-native-retroachievements-game-info";
 import { buildNativeRetroAchievementsCommunityModels } from "./decky-native-retroachievements-community-model";
+import { createNativeSteamAchievementQueryBridge } from "./decky-native-steam-achievement-queries";
 import { subscribeDeckyRaNativeAchievementInvalidation } from "./decky-ra-native-achievement-invalidation";
 import { readDeckySettings } from "./decky-settings";
 
@@ -537,6 +538,11 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     return getModel(appId) ?? refreshingModels.get(appId);
   }
 
+  const queryBridge = createNativeSteamAchievementQueryBridge({
+    isShortcutAppId: (appId) => !disposed && isShortcutAppId(runtime, appId),
+    getModel: getVisibleModel,
+  });
+
   function refreshFromInGameMenu(pathname: string | undefined): void {
     const appId = toAppId(pathname?.match(IN_GAME_ACHIEVEMENTS_ROUTE)?.[1]);
     if (disposed || appId === undefined || loadingAttempts.has(appId) || !isShortcutAppId(runtime, appId)) return;
@@ -636,6 +642,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
   }
 
   function installStorePatches(): void {
+    queryBridge.install();
     if (detailsPatched && personalPatched && progressPatched) return;
     const detailsStore = runtime.appDetailsStore;
     const progressCache = runtime.appAchievementProgressCache;
@@ -758,6 +765,8 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
         unavailableAppIds.delete(appId);
         activePage = { appId, instance: this, identity, mode, verified: false };
       }
+      // Steam's achievements section reads React Query; refetch it whenever the model changes.
+      queryBridge.sync(appId, getVisibleModel(appId));
       if (!activePage.verified) {
         // The backend shortcut identity includes platform tags that are absent from app details.
         // Recheck it on each page mount before showing any previously committed projection.
@@ -1026,6 +1035,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     if (gameInfoSyncTimer !== undefined) clearTimeout(gameInfoSyncTimer);
     clearGameInfoMount();
     for (const patch of patches.reverse()) patch.unpatch();
+    queryBridge.remove();
     notifyAllRevisions();
     revisions.clear();
     const lastPage = activePage;

@@ -177,6 +177,7 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
         findInReactTree: (node, predicate) => predicate(node) ? node : undefined,
         findModuleByExport,
         findModuleExport,
+        findAllModules: () => [],
         applyHookStubs() {},
         removeHookStubs() {},
         Focusable: () => null,

@@ -247,11 +247,27 @@ local function split_command(text)
   if has_token then table.insert(tokens, table.concat(current)) end
   -- EmuDeck for Windows wraps the launcher in cmd.exe/PowerShell and passes the ROM as a
   -- single-quoted PowerShell string inside a double-quoted -Command argument.
+  -- EmuDeck does not escape apostrophes in ROM names ('…\Disney's … Goin' Quackers.cue'), so a
+  -- quote that opens an absolute path may close at any later quote; those spans are speculative
+  -- and only count when the file exists.
   local count = #tokens
+  local speculative = {}
   for index = 1, count do
-    for quoted in tokens[index]:gmatch("'([^']+)'") do table.insert(tokens, quoted) end
+    local token = tokens[index]
+    for quoted in token:gmatch("'([^']+)'") do table.insert(tokens, quoted) end
+    local quotes = {}
+    for position in token:gmatch("()'") do table.insert(quotes, position) end
+    for open = 1, #quotes - 1 do
+      local start = quotes[open] + 1
+      if token:sub(start):match("^%a:[\\/]") then
+        for close = open + 1, #quotes do
+          table.insert(tokens, token:sub(start, quotes[close] - 1))
+          speculative[#tokens] = true
+        end
+      end
+    end
   end
-  return tokens
+  return tokens, speculative
 end
 
 local function command_path_token(token)
@@ -285,10 +301,15 @@ end
 local function candidates_from_command(text, source, start_dir)
   if text == nil then return {}, {}, false end
   local candidates, rejections, saw_missing_hint = {}, {}, false
-  for index, raw in ipairs(split_command(text)) do
+  local tokens, speculative = split_command(text)
+  for index, raw in ipairs(tokens) do
     if index > MAX_COMMAND_TOKENS then break end
     local token = command_path_token(raw)
-    if token ~= nil then
+    if speculative[index] then
+      if fs.is_file(token) and not NON_GAME_ARGUMENT_EXTENSIONS[M.extension(token)] and not mentions_bios(token) then
+        table.insert(candidates, { path = fs.absolute(token) or token, source = source, extension = M.extension(token) })
+      end
+    elseif token ~= nil then
       local candidate = token
       local usable = true
       if not is_absolute(candidate) then

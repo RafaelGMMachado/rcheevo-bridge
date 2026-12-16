@@ -120,7 +120,6 @@ interface SteamRouterLocation {
 
 // The in-game menu has its own router; this store records each running app's location in it.
 interface SteamMainMenuStore {
-  GetAppControlsLastLocation(appId: number): SteamRouterLocation | undefined;
   SetAppControlsLastLocation(appId: number, location: SteamRouterLocation): void;
 }
 
@@ -140,6 +139,9 @@ interface SteamUIWindowInstance {
 
 // Big Picture's in-game menu panel for a running app's achievements.
 const IN_GAME_ACHIEVEMENTS_ROUTE = /\/app\/(\d+)\/overlay\/achievements\/?$/u;
+
+// Shortest gap between two in-game menu refetches of the same app.
+const IN_GAME_MENU_REFRESH_COOLDOWN_MS = 10_000;
 
 type JsxFactory = (type: unknown, props: unknown, key?: unknown) => unknown;
 
@@ -544,13 +546,22 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     getModel: getVisibleModel,
   });
 
-  function refreshFromInGameMenu(pathname: string | undefined): void {
-    const appId = toAppId(pathname?.match(IN_GAME_ACHIEVEMENTS_ROUTE)?.[1]);
+  // When the in-game menu last refetched each app, so opening the menu and then its Achievements
+  // panel, or toggling the menu quickly, asks RetroAchievements only once.
+  const menuRefreshedAt = new Map<number, number>();
+
+  function refreshFromInGameMenu(rawAppId: unknown): void {
+    const appId = toAppId(rawAppId);
     if (disposed || appId === undefined || loadingAttempts.has(appId) || !isShortcutAppId(runtime, appId)) return;
     // The visible model also covers a previous menu refresh that failed and left only its fallback.
     const model = getVisibleModel(appId);
-    if (model === undefined) return;
-    refreshingModels.set(appId, model);
+    // A shortcut RetroAchievements does not know is not worth asking again on every menu open.
+    if (model === undefined && unavailableAppIds.has(appId)) return;
+    const now = Date.now();
+    const previous = menuRefreshedAt.get(appId);
+    if (previous !== undefined && now - previous < IN_GAME_MENU_REFRESH_COOLDOWN_MS) return;
+    menuRefreshedAt.set(appId, now);
+    if (model !== undefined) refreshingModels.set(appId, model);
     attempts.delete(appId);
     // The player opened the menu to see fresh unlocks, so never reuse a fetch from moments ago.
     loadForPage(appId, true, true);
@@ -574,31 +585,29 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     for (const instance of windows) hookInGameMenuWindow(instance);
   }
 
-  // Hooks a Big Picture window's in-game menu: navigating to its Achievements panel, and reopening
-  // the menu while the panel is shown, both refresh the running app's achievements.
+  // Hooks a Big Picture window's in-game menu: opening the menu, wherever its router stands, and
+  // navigating to its Achievements panel both refresh the running app's achievements. The menu's
+  // root shows the achievement count too, so waiting for the panel would leave it stale.
   function hookInGameMenuWindow(instance: SteamUIWindowInstance): void {
     if (menuWindowHooks.has(instance)) return;
     const menuStore = instance.MenuStore;
     const mainMenuStore = menuStore?.MainMenuStore;
     if (menuStore === undefined || mainMenuStore === undefined
       || typeof menuStore.OpenSideMenu !== "function" || typeof menuStore.GetOpenSideMenu !== "function"
-      || typeof mainMenuStore.GetAppControlsLastLocation !== "function"
       || typeof mainMenuStore.SetAppControlsLastLocation !== "function") return;
     // The menu's own router reports every navigation here, so the window history never sees it.
     const locationPatch: Patch = replacePatch(mainMenuStore, "SetAppControlsLastLocation", function (this: SteamMainMenuStore, args) {
       locationPatch.original.call(this, ...args);
       const [, location] = args as [number, SteamRouterLocation | undefined];
-      refreshFromInGameMenu(location?.pathname);
+      refreshFromInGameMenu(location?.pathname?.match(IN_GAME_ACHIEVEMENTS_ROUTE)?.[1]);
       return undefined;
     });
-    // Closing and reopening the menu keeps the panel's route, so no navigation is reported then.
+    // Reopening the menu reports no navigation, whichever route it keeps.
     const menuPatch: Patch = replacePatch(menuStore, "OpenSideMenu", function (this: SteamMenuStore, args) {
       const wasOpen = menuStore.GetOpenSideMenu() === STEAM_MAIN_SIDE_MENU;
       menuPatch.original.call(this, ...args);
       if (wasOpen || menuStore.GetOpenSideMenu() !== STEAM_MAIN_SIDE_MENU) return undefined;
-      const appId = instance.MainRunningAppID;
-      const pathname = appId === undefined ? undefined : mainMenuStore.GetAppControlsLastLocation(appId)?.pathname;
-      refreshFromInGameMenu(pathname);
+      refreshFromInGameMenu(instance.MainRunningAppID);
       return undefined;
     });
     menuWindowHooks.set(instance, () => {
@@ -629,6 +638,9 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
         if (page !== undefined && activePage === page) page.verified = true;
         notifyRevision(appId);
         rerenderActivePage(appId);
+        // The in-game menu reads the same React Query cache as the game page, which would
+        // otherwise keep showing the previous unlocks until the game page renders again.
+        queryBridge.sync(appId, getVisibleModel(appId));
       } else {
         attempts.delete(appId);
         unavailableAppIds.add(appId);
@@ -992,6 +1004,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     shortcutIdentities.clear();
     unavailableAppIds.clear();
     refreshingModels.clear();
+    menuRefreshedAt.clear();
     if (activePage !== undefined) activePage.verified = false;
     notifyAllRevisions();
     if (activePage !== undefined) {
@@ -1011,6 +1024,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     }
     if (event.bRunning !== false) return;
     refreshingModels.delete(appId);
+    menuRefreshedAt.delete(appId);
     invalidateDeckyNativeRetroAchievementsProjection(String(appId));
     attempts.delete(appId);
     unavailableAppIds.delete(appId);
@@ -1038,6 +1052,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     for (const unhook of menuWindowHooks.values()) unhook();
     menuWindowHooks.clear();
     refreshingModels.clear();
+    menuRefreshedAt.clear();
     loadingAttempts.clear();
     routerHook.removePatch(DECKY_GAME_PAGE_ACHIEVEMENT_ROUTE_PATTERN, routePatch);
     routeRenderPatch?.unpatch();

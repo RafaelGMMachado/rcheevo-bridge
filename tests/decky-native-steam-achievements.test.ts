@@ -40,6 +40,7 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
       const record = { target, name, original, unpatched: false };
       patchRecords.push(record);
       return {
+        original,
         unpatch() {
           assert.equal(record.unpatched, false);
           assert.equal(target[name] !== original, true);
@@ -145,6 +146,21 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
       },
       achievementsAvailableSince: "2020-01-01",
     });
+    const queryInvalidations = [];
+    const queryClient = {
+      getQueryCache() { return {}; },
+      defaultQueryOptions(options) { return options; },
+      async invalidateQueries({ predicate }) {
+        queryInvalidations.push(predicate({ queryKey: ["achievements", shortcutId, "user_achievements", "1"] }));
+      },
+    };
+    let openSideMenu = 0;
+    const mainMenuStore = { SetAppControlsLastLocation() {} };
+    const menuStore = {
+      OpenSideMenu(menu) { openSideMenu = menu; },
+      GetOpenSideMenu() { return openSideMenu; },
+      MainMenuStore: mainMenuStore,
+    };
     const projectionReads = [];
     const projectionLoads = [];
     const queuedProjectionLoads = [];
@@ -155,6 +171,7 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
       appStore: { GetAppOverviewByAppID: (appId) => overviews.get(appId) ?? null },
       appDetailsStore: detailsStore,
       appAchievementProgressCache: progressCache,
+      SteamUIStore: { WindowStore: { SteamUIWindows: [{ MainRunningAppID: shortcutId, MenuStore: menuStore }] } },
       SteamClient: {
         GameSessions: {
           RegisterForAppLifetimeNotifications(callback) {
@@ -177,7 +194,7 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
         findInReactTree: (node, predicate) => predicate(node) ? node : undefined,
         findModuleByExport,
         findModuleExport,
-        findAllModules: () => [],
+        findAllModules: (predicate) => [{ queryClient }].filter(predicate),
         applyHookStubs() {},
         removeHookStubs() {},
         Focusable: () => null,
@@ -321,6 +338,37 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual([...newlyMountedPage.GetSections(shortcut, { unAppID: shortcutId })], ["notes", "achievements", "activity", "community"]);
 
+    // Big Picture's in-game menu refetches when it opens, wherever its router stands, and the
+    // refetched unlocks reach Steam's React Query cache without visiting the game page.
+    lifetimeListener({ unAppID: shortcutId, bRunning: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const loadsBeforeMenu = projectionLoads.length;
+    const invalidationsBeforeMenu = queryInvalidations.length;
+    menuStore.OpenSideMenu(1);
+    assert.equal(projectionLoads.length, loadsBeforeMenu + 1);
+    assert.equal(projectionLoads.at(-1).forceRefresh, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(queryInvalidations.length > invalidationsBeforeMenu, true);
+    assert.equal(queryInvalidations.slice(invalidationsBeforeMenu).every(Boolean), true);
+    // Reopening the menu or entering its Achievements panel right away does not ask again.
+    menuStore.OpenSideMenu(0);
+    menuStore.OpenSideMenu(1);
+    mainMenuStore.SetAppControlsLastLocation(shortcutId, { pathname: "/app/" + shortcutId + "/overlay/achievements" });
+    assert.equal(projectionLoads.length, loadsBeforeMenu + 1);
+    // Once the game exits, the next session's first menu open refetches again.
+    lifetimeListener({ unAppID: shortcutId, bRunning: false });
+    lifetimeListener({ unAppID: shortcutId, bRunning: true });
+    // The launch loads it once; the menu does not ask again while that load runs.
+    menuStore.OpenSideMenu(0);
+    menuStore.OpenSideMenu(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    const loadsBeforeNextSession = projectionLoads.length;
+    menuStore.OpenSideMenu(0);
+    menuStore.OpenSideMenu(1);
+    assert.equal(projectionLoads.length, loadsBeforeNextSession + 1);
+    await new Promise((resolve) => setImmediate(resolve));
+
     const updatesBeforeCleanup = newlyMountedPage.forceUpdates;
     cleanup();
     assert.equal(routeRecords[0].removed, true);
@@ -343,7 +391,8 @@ test("runtime adapter preserves Steam achievement data, fixes native summary spa
     assert.equal(ensureDeckyNativeSteamAchievementsRegistered(), cleanupReloaded);
     assert.equal(routeRecords.length, 2);
     assert.equal(patchRecords.length, reloadedPatchCount);
-    assert.equal(reloadedPatchCount, initialPatchCount * 2 + 1);
+    // Plus the in-game menu's OpenSideMenu and SetAppControlsLastLocation hooks from the first run.
+    assert.equal(reloadedPatchCount, initialPatchCount * 2 + 1 + 2);
     cleanupReloaded();
     assert.equal(routeRecords[1].removed, true);
     assert.equal(lifetimeUnregisters, 2);

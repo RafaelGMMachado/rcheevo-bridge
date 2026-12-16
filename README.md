@@ -47,6 +47,9 @@ recognizes, the game's achievements, unlock history and community stats show up 
   emulators use, so a renamed shortcut still matches and a wrong revision is not guessed.
 - **Works with EmuDeck for Windows and Steam ROM Manager** shortcuts, including EmuDeck's
   PowerShell launcher command lines.
+- **Big Picture's in-game menu.** The Steam button menu lists a running shortcut's achievements and
+  reloads them from RetroAchievements each time it opens (at most once every 10 seconds per game),
+  so new unlocks show without going back to the game page.
 - **Fast after the first visit.** Shortcut identities are remembered, catalogue and community data
   are cached on disk, and a game's achievements are shown before its community stats finish
   loading.

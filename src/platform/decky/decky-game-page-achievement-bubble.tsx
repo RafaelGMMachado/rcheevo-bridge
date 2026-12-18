@@ -30,7 +30,6 @@ import {
   type GamePageAchievementSummary,
   useGamePageAchievementSummary,
 } from "./decky-game-page-achievement-summary";
-import { openDeckyFullScreenGameFromLibraryGamePage } from "./decky-navigation";
 import {
   GAME_PAGE_BADGE_DIMENSIONS,
   resolveDeckyGamePageAchievementBadgeProviderIconUrl,
@@ -41,7 +40,6 @@ import {
   shouldReleaseDeckyGamePageRoutePatchOnBadgeUnmount,
 } from "./decky-game-page-achievement-lifecycle";
 import {
-  markAchievementCompanionGamePageBadgeActivated,
   markAchievementCompanionGamePageBadgeHidden,
   markAchievementCompanionGamePageBadgeStatus,
   markAchievementCompanionGamePageRouteBadgeInserted,
@@ -53,7 +51,6 @@ import {
   markAchievementCompanionGamePageRouteBadgeRenderFuncPatched,
   markAchievementCompanionGamePageRouteBadgeRendered,
   markAchievementCompanionGamePageBadgeSystemIcon,
-  reportAchievementCompanionGamePageBadgeNavigationError,
   resolveAchievementCompanionRuntimeDebugHostContext,
 } from "./decky-runtime-debug";
 
@@ -76,11 +73,6 @@ interface DeckyGamePageAchievementRouteState {
 interface DeckyGamePageAchievementTargetContext {
   readonly targetDocument: Document;
   readonly targetWindow: Window;
-}
-
-interface DeckyGamePageAchievementBadgeNavigationTarget {
-  readonly providerId: string;
-  readonly gameId: string;
 }
 
 type DeckyGamePageAchievementRouteBadgeSlotId = GamePageAchievementBadgePosition;
@@ -207,30 +199,6 @@ function getDeckyGamePageAchievementRouteBadgePlacementDefault():
     candidateCount: DECKY_GAME_PAGE_ROUTE_BADGE_CANDIDATE_SLOTS.length,
     fallbackUsed: false,
     rejectedReasons: [],
-  };
-}
-
-function resolveDeckyGamePageAchievementBadgeNavigationTarget(
-  summary: GamePageAchievementSummary | undefined,
-): DeckyGamePageAchievementBadgeNavigationTarget | undefined {
-  if (summary?.status !== "ready") {
-    return undefined;
-  }
-
-  if (summary.provider === "steam") {
-    return {
-      providerId: "steam",
-      gameId: summary.gameId ?? summary.appId,
-    };
-  }
-
-  if (summary.gameId === undefined || summary.gameId.trim().length === 0) {
-    return undefined;
-  }
-
-  return {
-    providerId: "retroachievements",
-    gameId: summary.gameId,
   };
 }
 
@@ -831,10 +799,7 @@ type DeckyGamePageAchievementBadgeActivationHandler = (
 ) => void;
 let badgeActivationOverride: DeckyGamePageAchievementBadgeActivationHandler | undefined;
 
-/**
- * Replaces the badge's default action (opening the full-screen game view). Platforms without
- * those full-screen routes, such as Millennium, provide their own handler.
- */
+/** Gives the badge a click action. Without one, activating the badge does nothing. */
 export function overrideDeckyGamePageAchievementBadgeActivation(
   handler: DeckyGamePageAchievementBadgeActivationHandler | undefined,
 ): void {
@@ -847,45 +812,9 @@ function useDeckyGamePageAchievementBadgeActivation(
 ): {
   readonly onActivate: () => void;
 } {
-  const navigationTarget = useMemo(
-    () => resolveDeckyGamePageAchievementBadgeNavigationTarget(summary),
-    [summary],
-  );
-
   const onActivate = useCallback(() => {
-    if (badgeActivationOverride !== undefined) {
-      badgeActivationOverride(appId, summary);
-      return;
-    }
-    const routeState = readDeckyGamePageAchievementRouteState();
-    const sourceRoute = routeState.currentRouteUrl;
-
-    if (navigationTarget === undefined) {
-      reportAchievementCompanionGamePageBadgeNavigationError(
-        `Navigation target unavailable for app ${appId ?? "unknown"}.`,
-        "game-page-badge:navigate:missing-target",
-      );
-      return;
-    }
-
-    try {
-      const route = openDeckyFullScreenGameFromLibraryGamePage(
-        navigationTarget.providerId,
-        navigationTarget.gameId,
-      );
-      markAchievementCompanionGamePageBadgeActivated({
-        appId,
-        navigationTarget: route,
-        sourceRoute,
-        backRoute: sourceRoute,
-      });
-    } catch (error) {
-      reportAchievementCompanionGamePageBadgeNavigationError(
-        error,
-        "game-page-badge:navigate",
-      );
-    }
-  }, [appId, navigationTarget, summary]);
+    badgeActivationOverride?.(appId, summary);
+  }, [appId, summary]);
 
   return {
     onActivate,

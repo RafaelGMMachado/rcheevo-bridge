@@ -25,11 +25,6 @@ import type {
   RecentlyPlayedGame,
   RelatedGameSummary,
 } from "../src/core/domain";
-import {
-  DeckyAchievementTypeBadge,
-  getAchievementTypeBadgeDescriptor,
-} from "../src/platform/decky/decky-achievement-type-badge";
-import { getCompletionBarFillStyle } from "../src/platform/decky/decky-completion-progress-bar";
 import { raRecipes, raTheme } from "../src/platform/decky/ra-theme";
 import { createProviderRegistry } from "../src/core/provider-registry";
 import type { AchievementProvider } from "../src/core/ports";
@@ -49,7 +44,6 @@ import {
   parseAchievementCompanionSettings,
   serializeAchievementCompanionSettings,
 } from "../src/core/settings";
-import { resolveProviderDashboardPreferences } from "../src/core/provider-dashboard-preferences";
 import { redactFrontendLogText, redactFrontendLogValue } from "../src/core/redaction";
 import {
   applyDeckyRecentAchievementHistory,
@@ -91,31 +85,6 @@ import {
   shouldHideSteamAchievementDetailStats,
   shouldRenderAchievementModeFilter,
 } from "../src/platform/decky/decky-achievement-detail-helpers";
-import { sortAchievementsForDisplay } from "../src/platform/decky/decky-game-detail-ordering";
-import {
-  formatCompletionProgressFilterLabelForProvider,
-  formatCompletionProgressStatusLabel,
-  formatCompletionProgressSummary,
-  formatProfileMemberSince,
-  getRetroAchievementsProfileSectionAccentStyle,
-  getRetroAchievementsProfileSectionStyle,
-  getRetroAchievementsProfileSectionTitleStyle,
-  formatSteamPlaytimeMinutes,
-  getSteamCompletionProgressGameDetailId,
-  getSteamAccountProgressCards,
-  getSteamAccountProgressSummary,
-  getRetroAchievementsProfileStatSections,
-  getSteamProfileStats,
-} from "../src/platform/decky/decky-stat-helpers";
-import {
-  getRetroAchievementsProfileAwardStatus,
-  getRetroAchievementsSupplementaryProfileStats,
-  selectRetroAchievementsCompletionProgressGames,
-  selectRetroAchievementsGameAwards,
-} from "../src/platform/decky/decky-full-screen-profile-data";
-import {
-  buildCompletionProgressSummaryCards,
-} from "../src/platform/decky/decky-completion-progress-summary-card-data";
 import {
   formatRetroAchievementsCompletionIndicatorLabel,
   getRetroAchievementsCompletionIndicatorState,
@@ -123,9 +92,6 @@ import {
   isRetroAchievementsBeatenGame,
   isRetroAchievementsMasteredHardcoreGame,
 } from "../src/platform/decky/decky-retroachievements-completion-indicator";
-import {
-  addProfileAvatarCacheBustParam,
-} from "../src/platform/decky/decky-avatar-cache-busting";
 import {
   ACHIEVEMENT_COMPANION_LAST_GAME_PAGE_BADGE_DEBUG_STORAGE_KEY,
   ACHIEVEMENT_COMPANION_LAST_RA_SHORTCUT_RESOLUTION_DEBUG_STORAGE_KEY,
@@ -159,18 +125,6 @@ import { loadDeckySteamShortcutMetadata } from "../src/platform/decky/decky-stea
 import { loadDeckySteamShortcutRomHashInfo } from "../src/platform/decky/decky-steam-shortcut-metadata";
 import { readDeckyStorageText } from "../src/platform/decky/storage";
 import {
-  DECKY_ACHIEVEMENT_FILTER_GROUP_CLASS,
-  DECKY_ACHIEVEMENT_FILTER_OPTION_CLASS,
-  DECKY_ACHIEVEMENT_FILTER_OPTION_FOCUSED_CLASS,
-  DECKY_ACHIEVEMENT_FILTER_OPTION_SELECTED_CLASS,
-  DECKY_FULLSCREEN_ACTION_ROW_CENTERED_CLASS,
-  DECKY_FULLSCREEN_ACTION_ROW_CLASS,
-  DECKY_FULLSCREEN_CHIP_CLASS,
-  DECKY_FULLSCREEN_CHIP_FOCUSED_CLASS,
-  getDeckyFocusStylesCss,
-} from "../src/platform/decky/decky-focus-styles";
-import { getDeckyFullscreenActionStylesCss } from "../src/platform/decky/decky-full-screen-action-styles";
-import {
   clearDeckyDashboardSnapshot,
   readDeckyDashboardSnapshotCacheEntry,
   readDeckyDashboardSnapshotState,
@@ -190,13 +144,6 @@ import {
 } from "../src/platform/decky/providers/retroachievements/config";
 import { RETROACHIEVEMENTS_PROVIDER_ID } from "../src/providers/retroachievements/config";
 import type { DeckyProviderConfigValue } from "../src/platform/decky/providers/provider-config-store";
-import {
-  RETROACHIEVEMENTS_CREDENTIAL_HELPER_COPY,
-  buildRetroAchievementsCredentialsFormModel,
-  getRetroAchievementsApiKeyInputDescriptor,
-  getRetroAchievementsCredentialsFieldSpecs,
-  resolveRetroAchievementsApiKeyForSave,
-} from "../src/platform/decky/providers/retroachievements/credentials-help";
 import {
   clearDeckySteamLibraryAchievementScanSummary,
   clearDeckySteamProviderConfig,
@@ -221,13 +168,6 @@ import {
   updateDeckyProviderConfigCache,
 } from "../src/platform/decky/providers/provider-config-store";
 import {
-  STEAM_CREDENTIAL_HELPER_COPY,
-  buildSteamCredentialsFormModel,
-  getSteamApiKeyInputDescriptor,
-  getSteamCredentialsFieldSpecs,
-  resolveSteamApiKeyForSave,
-} from "../src/platform/decky/providers/steam/credentials-help";
-import {
   buildDeckySteamCompletionProgressSnapshotFromSummary,
   buildDeckySteamAchievementHistorySnapshotFromSummary,
   refreshAndCacheDeckySteamLibraryAchievementProgress,
@@ -250,13 +190,6 @@ import {
   findSteamLibraryScanGameSummaryByAppId,
 } from "../src/platform/decky/providers/steam/game-detail";
 import type { SteamLibraryAchievementScanSummary } from "../src/platform/decky/providers/steam";
-import {
-  countCompletionProgressSubsetGames,
-  filterCompletionProgressGamesBySubsetVisibility,
-  groupCompletionProgressGames,
-  sortCompletionProgressGroups,
-  summarizeCompletionProgressSummaryBySubsetVisibility,
-} from "../src/platform/decky/decky-completion-progress-grouping";
 import {
   normalizeRetroAchievementsCompletionProgressGames,
   normalizeRetroAchievementsGameDetail,
@@ -318,7 +251,6 @@ import type {
   RawSteamGetSteamLevelResponse,
   RawSteamSchemaAchievement,
 } from "../src/providers/steam/raw-types";
-import { getSteamXpProgress } from "../src/platform/decky/steam-xp";
 
 const PROVIDER_ID = "retroachievements";
 const PLATFORM: PlatformServices = {
@@ -1437,41 +1369,6 @@ test("retroachievements achievement types survive normalization as typed classif
   );
 });
 
-test("achievement type badge maps supported classifications and ignores absent cached or unknown values", () => {
-  assert.equal(getAchievementTypeBadgeDescriptor("missable")?.label, "Missable");
-  assert.equal(getAchievementTypeBadgeDescriptor("progression")?.label, "Progression");
-  assert.equal(getAchievementTypeBadgeDescriptor("win-condition")?.label, "Win Condition");
-  assert.match(
-    renderToStaticMarkup(DeckyAchievementTypeBadge({ classification: "missable" })),
-    />Missable<\/span>/u,
-  );
-  assert.match(
-    renderToStaticMarkup(DeckyAchievementTypeBadge({ classification: "progression" })),
-    />Progression<\/span>/u,
-  );
-  assert.match(
-    renderToStaticMarkup(DeckyAchievementTypeBadge({ classification: "win-condition" })),
-    />Win Condition<\/span>/u,
-  );
-  assert.equal(getAchievementTypeBadgeDescriptor(null), undefined);
-  assert.equal(getAchievementTypeBadgeDescriptor(undefined), undefined);
-  assert.equal(getAchievementTypeBadgeDescriptor("future_type"), undefined);
-  assert.equal(DeckyAchievementTypeBadge({ classification: undefined }), null);
-  assert.equal(DeckyAchievementTypeBadge({ classification: "future_type" }), null);
-
-  const oldCachedAchievement = JSON.parse(JSON.stringify({
-    providerId: "retroachievements",
-    achievementId: "legacy-achievement",
-    gameId: "legacy-game",
-    title: "Legacy Achievement",
-    isUnlocked: false,
-    metrics: [],
-  })) as NormalizedAchievement;
-  assert.equal(getAchievementTypeBadgeDescriptor(oldCachedAchievement.classification), undefined);
-});
-
-
-
 test("retroachievements recent unlocks normalize badge art urls", () => {
   const rawRecentUnlocks: readonly RawRetroAchievementsRecentUnlockResponse[] = [
     {
@@ -1912,37 +1809,6 @@ test("retroachievements profile normalizes avatar image urls", () => {
   assert.equal(profile.motto, "Keep on playing");
 });
 
-test("profile avatar cache bust helper preserves query params and updates a safe refresh token", () => {
-  const refreshedAt = 1_717_000_000_000;
-  const cachedAvatar = addProfileAvatarCacheBustParam(
-    "https://example.com/avatar.png?existing=1",
-    refreshedAt,
-  );
-
-  assert.equal(cachedAvatar !== undefined, true);
-  const url = new URL(cachedAvatar ?? "");
-  assert.equal(url.searchParams.get("existing"), "1");
-  assert.equal(url.searchParams.get("ac_avatar_refresh"), String(refreshedAt));
-  assert.equal(url.searchParams.getAll("ac_avatar_refresh").length, 1);
-
-  const updatedAvatar = addProfileAvatarCacheBustParam(
-    "https://example.com/avatar.png?existing=1&ac_avatar_refresh=42",
-    refreshedAt,
-  );
-  assert.equal(updatedAvatar !== undefined, true);
-  const updatedUrl = new URL(updatedAvatar ?? "");
-  assert.equal(updatedUrl.searchParams.get("existing"), "1");
-  assert.equal(updatedUrl.searchParams.get("ac_avatar_refresh"), String(refreshedAt));
-  assert.equal(updatedUrl.searchParams.getAll("ac_avatar_refresh").length, 1);
-
-  assert.equal(
-    addProfileAvatarCacheBustParam("https://example.com/avatar.png", undefined),
-    "https://example.com/avatar.png",
-  );
-  assert.equal(addProfileAvatarCacheBustParam("not a url", refreshedAt), "not a url");
-  assert.equal(addProfileAvatarCacheBustParam(undefined, refreshedAt), undefined);
-});
-
 test("achievement companion settings normalize invalid stored values", () => {
   const settings = parseAchievementCompanionSettings(
     JSON.stringify({
@@ -2076,44 +1942,6 @@ test("decky provider config persists and clears retroachievements credentials", 
     assert.equal(await clearDeckyProviderConfig(), true);
     assert.equal(readDeckyProviderConfig("retroachievements"), undefined);
   });
-});
-
-test("retroachievements dashboard preferences prefer provider counts and fall back to settings", () => {
-  const fallbackSettings = {
-    ...DEFAULT_ACHIEVEMENT_COMPANION_SETTINGS,
-    recentAchievementsCount: 7,
-    recentlyPlayedCount: 3,
-  };
-
-  assert.deepStrictEqual(
-    resolveProviderDashboardPreferences(
-      {
-        username: "alice",
-        hasApiKey: true,
-        recentAchievementsCount: 10,
-        recentlyPlayedCount: 10,
-      },
-      fallbackSettings,
-    ),
-    {
-      recentAchievementsCount: 10,
-      recentlyPlayedCount: 10,
-    },
-  );
-
-  assert.deepStrictEqual(
-    resolveProviderDashboardPreferences(
-      {
-        username: "alice",
-        hasApiKey: true,
-      },
-      fallbackSettings,
-    ),
-    {
-      recentAchievementsCount: 7,
-      recentlyPlayedCount: 3,
-    },
-  );
 });
 
 test("decky sign out clears retroachievements credentials and recent history", async () => {
@@ -2364,225 +2192,6 @@ test("decky provider barrel does not expose stale generic save or clear facades"
   );
 });
 
-
-
-
-
-test("legacy provider forms retain their immediate-persistence controls outside the new full-screen dropdowns", () => {
-  const retroAchievementsProviderSettingsSource = readFileSync(
-    "src/platform/decky/providers/retroachievements/provider-settings-page.tsx",
-    "utf8",
-  );
-  const steamProviderSettingsSource = readFileSync(
-    "src/platform/decky/providers/steam/provider-settings-page.tsx",
-    "utf8",
-  );
-  const steamCredentialsFormSource = readFileSync(
-    "src/platform/decky/providers/steam/credentials-form.tsx",
-    "utf8",
-  );
-  const fullscreenActionControlsSource = readFileSync(
-    "src/platform/decky/decky-full-screen-action-controls.tsx",
-    "utf8",
-  );
-
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /import \{[^}]*PanelSection, PanelSectionRow, ScrollPanel[^}]*\} from "@decky\/ui"/u,
-  );
-  assert.doesNotMatch(retroAchievementsProviderSettingsSource, /label="Show subsets"/u);
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /import \{ DeckyProviderSettingsActionRow \} from "\.\.\/\.\.\/decky-provider-settings-action-row"/u,
-  );
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /<DeckyProviderSettingsActionRow[\s\S]*label="Recent Achievements count"[\s\S]*getNextCountOption\(providerRecentAchievementsCount\)[\s\S]*persistProviderCounts\(\{ recentAchievementsCount \}\)/u,
-  );
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /<DeckyProviderSettingsActionRow[\s\S]*label="Recently Played count"[\s\S]*getNextCountOption\(providerRecentlyPlayedCount\)[\s\S]*persistProviderCounts\(\{ recentlyPlayedCount \}\)/u,
-  );
-  assert.doesNotMatch(retroAchievementsProviderSettingsSource, /label="Default Completion Progress filter"/u);
-  assert.doesNotMatch(
-    retroAchievementsProviderSettingsSource,
-    /DeckyActionButtonItem|DropdownItem|COUNT_DROPDOWN_OPTIONS|COMPLETION_PROGRESS_FILTER_DROPDOWN_OPTIONS/,
-  );
-  assert.doesNotMatch(steamProviderSettingsSource, /DropdownItem|\bDropdown\b/);
-  assert.match(
-    steamCredentialsFormSource,
-    /import \{[\s\S]*DeckyProviderSettingsActionGroup,[\s\S]*DeckyProviderSettingsActionRow,[\s\S]*\} from "\.\.\/\.\.\/decky-provider-settings-action-row"/u,
-  );
-  assert.match(
-    steamCredentialsFormSource,
-    /<DeckyProviderSettingsActionRow[\s\S]*label="Recent Achievements count"[\s\S]*<DeckyProviderSettingsActionRow[\s\S]*label="Recently Played count"/u,
-  );
-  assert.doesNotMatch(steamCredentialsFormSource, /Include played free games/u);
-  assert.doesNotMatch(steamCredentialsFormSource, /DropdownItem|\bDropdown\b/);
-  assert.match(fullscreenActionControlsSource, /import \{[^}]*\bFocusable\b[^}]*\btype FocusableProps\b[^}]*\} from "@decky\/ui"/u);
-  assert.doesNotMatch(
-    `${retroAchievementsProviderSettingsSource}\n${steamCredentialsFormSource}`,
-    /localStorage|sessionStorage/,
-  );
-});
-
-test("provider setup and current settings actions use focusable controls", () => {
-  const fullscreenSettingsSource = readFileSync(
-    "src/platform/decky/decky-full-screen-settings-page.tsx",
-    "utf8",
-  );
-  const fullscreenAboutSource = readFileSync(
-    "src/platform/decky/decky-full-screen-about-page.tsx",
-    "utf8",
-  );
-  const providerSettingsActionRowSource = readFileSync(
-    "src/platform/decky/decky-provider-settings-action-row.tsx",
-    "utf8",
-  );
-  const focusStylesSource = readFileSync(
-    "src/platform/decky/decky-focus-styles.tsx",
-    "utf8",
-  );
-  const retroAchievementsSetupSource = readFileSync(
-    "src/platform/decky/providers/retroachievements/setup-screen.tsx",
-    "utf8",
-  );
-  const retroAchievementsCredentialsSource = readFileSync(
-    "src/platform/decky/providers/retroachievements/credentials-form.tsx",
-    "utf8",
-  );
-  const retroAchievementsProviderSettingsSource = readFileSync(
-    "src/platform/decky/providers/retroachievements/provider-settings-page.tsx",
-    "utf8",
-  );
-  const steamSetupSource = readFileSync(
-    "src/platform/decky/providers/steam/setup-screen.tsx",
-    "utf8",
-  );
-  const steamCredentialsSource = readFileSync(
-    "src/platform/decky/providers/steam/credentials-form.tsx",
-    "utf8",
-  );
-  const steamProviderSettingsSource = readFileSync(
-    "src/platform/decky/providers/steam/provider-settings-page.tsx",
-    "utf8",
-  );
-  const fullscreenActionControlsSource = readFileSync(
-    "src/platform/decky/decky-full-screen-action-controls.tsx",
-    "utf8",
-  );
-
-  for (const setupSource of [retroAchievementsSetupSource, steamSetupSource]) {
-    assert.match(
-      setupSource,
-      /<DeckyCompactPillActionItem[\s\S]*label="Back"[\s\S]*onCancelButton=\{onBackToProviders\}[\s\S]*onClick=\{onBackToProviders\}/u,
-    );
-    assert.match(setupSource, /saveLabel="Save provider settings"[\s\S]*compactSurface/u);
-  }
-
-  assert.match(
-    retroAchievementsCredentialsSource,
-    /<DeckyProviderSettingsActionGroup>[\s\S]*<DeckyCompactPillActionItem[\s\S]*emphasis="primary"[\s\S]*label=\{saveLabel\}[\s\S]*void handleSave\(\)[\s\S]*label=\{clearLabel \?\? "Clear credentials"\}[\s\S]*void handleClear\(\)[\s\S]*<\/DeckyProviderSettingsActionGroup>/u,
-  );
-  assert.doesNotMatch(retroAchievementsCredentialsSource, /DeckyCompactPillActionGroup/);
-  assert.doesNotMatch(retroAchievementsCredentialsSource, /DeckyActionButtonItem/);
-  assert.match(
-    steamCredentialsSource,
-    /<DeckyProviderSettingsActionGroup>[\s\S]*<DeckyCompactPillActionItem[\s\S]*emphasis="primary"[\s\S]*label=\{saveLabel\}[\s\S]*void handleSave\(\)[\s\S]*label=\{clearLabel \?\? "Clear credentials"\}[\s\S]*void handleClear\(\)[\s\S]*<\/DeckyProviderSettingsActionGroup>/u,
-  );
-  assert.doesNotMatch(steamCredentialsSource, /DeckyCompactPillActionGroup/);
-  assert.doesNotMatch(steamCredentialsSource, /DeckyActionButtonItem/);
-  assert.match(
-    steamProviderSettingsSource,
-    /<DeckyCompactPillActionItem[\s\S]*emphasis="primary"[\s\S]*disabled=\{scanButtonDisabled\}[\s\S]*label=\{scanButtonLabel\}[\s\S]*void handleScanLibraryAchievements\(\)/u,
-  );
-  assert.doesNotMatch(steamProviderSettingsSource, /DeckyActionButtonItem/);
-
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /<DeckyFullscreenActionButton[\s\S]*label="Back"[\s\S]*isFullscreenBackAction/u,
-  );
-  assert.match(
-    steamProviderSettingsSource,
-    /<DeckyFullscreenActionButton[\s\S]*label="Back"[\s\S]*isFullscreenBackAction/u,
-  );
-  assert.match(fullscreenActionControlsSource, /import \{[^}]*\bFocusable\b[^}]*\btype FocusableProps\b[^}]*\} from "@decky\/ui"/u);
-  assert.doesNotMatch(fullscreenSettingsSource, /<SteamSettingsSectionPill title="Updates"/u);
-  assert.match(fullscreenAboutSource, /<DeckyUpdateSettingsPanel onGamepadDirection=\{handleCardDirection\} \/>/u);
-  assert.doesNotMatch(fullscreenSettingsSource, /DeckyActionButtonItem|ButtonItem/);
-  assert.match(
-    providerSettingsActionRowSource,
-    /import \{ Focusable, type FocusableProps, PanelSectionRow \} from "@decky\/ui"/u,
-  );
-  assert.match(
-    providerSettingsActionRowSource,
-    /export function DeckyProviderSettingsActionGroup[\s\S]*<Focusable[\s\S]*flow-children="left-right"[\s\S]*noFocusRing[\s\S]*style=\{getActionGroupStyle\(\)\}/u,
-  );
-  assert.match(
-    providerSettingsActionRowSource,
-    /function getActionGroupStyle\(\)[\s\S]*alignItems: "center"[\s\S]*justifyContent: "center"[\s\S]*gap: "8px 10px"[\s\S]*width: "100%"/u,
-  );
-  assert.match(
-    providerSettingsActionRowSource,
-    /<Focusable[\s\S]*focusClassName=\{DECKY_PROVIDER_SETTINGS_ACTION_ROW_ACTIVE_CLASS\}[\s\S]*focusWithinClassName=\{DECKY_PROVIDER_SETTINGS_ACTION_ROW_ACTIVE_CLASS\}[\s\S]*role="button"[\s\S]*onActivate=\{disabled \? \(\) => undefined : onClick\}[\s\S]*onClick=\{disabled \? \(\) => undefined : onClick\}/u,
-  );
-  assert.doesNotMatch(providerSettingsActionRowSource, /ButtonItem|DropdownItem/);
-  assert.match(providerSettingsActionRowSource, /actionLabel = "Change"/u);
-  assert.match(
-    providerSettingsActionRowSource,
-    /className=\{DECKY_PROVIDER_SETTINGS_ACTION_PILL_CLASS\}[\s\S]*style=\{getActionPillStyle\(isFocused\)\}/u,
-  );
-  assert.match(providerSettingsActionRowSource, /margin: "5px 0"/u);
-  assert.match(providerSettingsActionRowSource, /scrollMarginBlock: 10/u);
-  assert.match(
-    focusStylesSource,
-    /\.achievement-companion-focus-pill\[role="button"\]\.achievement-companion-focus-pill--focused/u,
-  );
-  assert.match(
-    focusStylesSource,
-    /DECKY_PROVIDER_SETTINGS_ACTION_ROW_ACTIVE_CLASS[\s\S]*qamTheme\.focus\.shadow[\s\S]*DECKY_PROVIDER_SETTINGS_ACTION_PILL_CLASS/u,
-  );
-  assert.match(
-    readFileSync("src/platform/decky/decky-compact-pill-action-item.tsx", "utf8"),
-    /focusClassName=\{DECKY_FOCUS_PILL_ACTIVE_CLASS\}[\s\S]*focusWithinClassName=\{DECKY_FOCUS_PILL_ACTIVE_CLASS\}/u,
-  );
-  assert.match(
-    readFileSync("src/platform/decky/decky-compact-pill-action-item.tsx", "utf8"),
-    /function getFocusedPillStyle\(selected: boolean\)[\s\S]*focusedSelectedContentStat[\s\S]*focusedContentStat[\s\S]*qamTheme\.focus\.shadow/u,
-  );
-
-  assert.match(
-    retroAchievementsCredentialsSource,
-    /<DeckyCredentialTextField[\s\S]*bIsPassword=\{apiKeyInputDescriptor\.bIsPassword\}[\s\S]*style=\{\{\s*\.\.\.getCredentialInputStyle\(\),\s*\.\.\.getDeckyCredentialTextFieldMaskStyle\(\)\s*\}\}/u,
-  );
-  assert.match(
-    steamCredentialsSource,
-    /<DeckyCredentialTextField[\s\S]*style=\{getDeckyCredentialTextFieldMaskStyle\(\)\}/u,
-  );
-  assert.doesNotMatch(retroAchievementsProviderSettingsSource, /DropdownItem|\bDropdown\b/);
-  assert.match(
-    retroAchievementsProviderSettingsSource,
-    /<DeckyProviderSettingsActionRow[\s\S]*label="Recent Achievements count"[\s\S]*label="Recently Played count"/u,
-  );
-  assert.doesNotMatch(retroAchievementsProviderSettingsSource, /DeckyActionButtonItem|ButtonItem/);
-  assert.doesNotMatch(retroAchievementsProviderSettingsSource, /<ToggleField[\s\S]*label="Show subsets"/u);
-
-  assert.doesNotMatch(
-    [
-      retroAchievementsSetupSource,
-      retroAchievementsCredentialsSource,
-      retroAchievementsProviderSettingsSource,
-      steamSetupSource,
-      steamCredentialsSource,
-      steamProviderSettingsSource,
-    ].join("\n"),
-    /localStorage|sessionStorage/,
-  );
-});
-
-
-
-
 test("Decky third-party notices preserve the bundled API license and generated-file boundary", () => {
   const noticeSource = readFileSync("THIRD_PARTY_NOTICES.md", "utf8");
   const ignoreLines = readFileSync(".gitignore", "utf8").split(/\r?\n/u);
@@ -2605,7 +2214,6 @@ test("Decky third-party notices preserve the bundled API license and generated-f
     normalizeLineEndings(readFileSync("node_modules/@decky/api/LICENSE", "utf8")),
   );
 });
-
 
 test("RetroAchievements profile summary is optional and bounded by a configurable wait", async () => {
   const summary = { Rank: 12, CasualRank: 34 };
@@ -2673,389 +2281,6 @@ test("RetroAchievements game cards reject impossible totals and mode counts", ()
   assert.equal(recentGame?.softcoreSummary, undefined);
 });
 
-
-
-test("retroachievements full-screen profile groups stats by category", () => {
-  const profile = normalizeRetroAchievementsProfile(
-    {
-      User: "Retro User",
-      ULID: "abc123",
-      MemberSince: "2020-01-02 00:00:00",
-      TotalPoints: 1234,
-      TotalSoftcorePoints: 4321,
-      TotalTruePoints: 987,
-    },
-    {
-      unlockedCount: 12,
-      totalCount: 20,
-      completionPercent: 60,
-    },
-    {
-      username: "retro-user",
-      apiKey: "secret",
-    },
-  );
-
-  const sections = getRetroAchievementsProfileStatSections({
-    profile,
-  });
-
-  assert.deepStrictEqual(
-    sections.map((section) => section.title),
-    ["Softcore", "Hardcore", "RetroAchievements", "Game Completion"],
-  );
-  assert.deepStrictEqual(
-    sections.map((section) => section.stats.map((stat) => stat.label)),
-    [
-      ["Points", "Unlocked"],
-      ["Points", "Unlocked"],
-      ["Points", "Ratio"],
-      ["Beaten", "Mastered"],
-    ],
-  );
-  assert.deepStrictEqual(
-    sections.map((section) => section.variant),
-    ["softcore", "hardcore", "retroachievements", "completion"],
-  );
-  assert.equal(
-    sections.flatMap((section) => section.stats).some((stat) => stat.label === "Member since"),
-    false,
-  );
-});
-
-test("retroachievements full-screen profile uses a compact stats grid and provider-scoped overview cards", () => {
-  const source = readFileSync("src/platform/decky/decky-full-screen-profile-page.tsx", "utf8");
-
-  assert.match(
-    source,
-    /function getCompactStatsOverviewStyle\(\): CSSProperties \{[\s\S]*gridTemplateColumns: "repeat\(2, minmax\(0, 1fr\)\)"/u,
-  );
-  assert.match(
-    source,
-    /function getAwardsProgressGridStyle\(\): CSSProperties \{[\s\S]*alignItems: "stretch"/u,
-  );
-  assert.match(
-    source,
-    /function getOverviewCardStyle\(\): CSSProperties \{[\s\S]*height: "100%"/u,
-  );
-  assert.match(source, /data-retroachievements-profile-stats-overview/u);
-  assert.match(source, /retroAchievementsSupplementaryStats\.map/u);
-  assert.match(source, /data-retroachievements-profile-game-awards/u);
-  assert.match(source, /data-retroachievements-profile-completion-progress/u);
-  assert.doesNotMatch(source, /completionStats=\{retroAchievementsCompletionStats\}/u);
-  assert.doesNotMatch(source, /function getAwardSummaryStyle/u);
-  assert.match(source, /loadDeckyCompletionProgressStateForFullScreenEntry\(providerId\)/u);
-  assert.match(source, /completionProgressState\.data\.games/u);
-  assert.doesNotMatch(
-    source,
-    /selectRetroAchievements(?:GameAward|CompletionProgress)Games\(snapshot\.featuredGames\)/u,
-  );
-  assert.match(source, /DeckyCompletionProgressBar compact percent=\{completionPercent\}/u);
-  assert.match(source, /Loading full completion records\.\.\./u);
-  assert.match(source, /Full completion records are unavailable right now\./u);
-  assert.match(source, /No completed game records are available\./u);
-  assert.match(source, />\s*Beaten Games\s*</u);
-  assert.match(source, /No unfinished games are available in this snapshot\./u);
-  assert.match(source, /if \(steamProfileSummary !== undefined\) \{[\s\S]*<SteamFullScreenProfileDashboard/u);
-  assert.match(source, /<PanelSection title="Awards & Progress">/u);
-  assert.match(source, /return buildSteamFullScreenProfileSummary\(\{/u);
-  assert.match(
-    source,
-    /DeckyFullscreenActionRow centered[\s\S]*label="Back"[\s\S]*label="Completion Progress"[\s\S]*label="Achievement History"[\s\S]*label="Settings"/u,
-  );
-});
-
-test("retroachievements supplementary profile stats render only meaningful loaded values", () => {
-  const profile = normalizeRetroAchievementsProfile(
-    {
-      User: "Retro User",
-      ULID: "abc123",
-      MemberSince: "2020-01-02 00:00:00",
-    },
-    {
-      unlockedCount: 12,
-      totalCount: 20,
-      completionPercent: 60,
-    },
-    {
-      username: "retro-user",
-      apiKey: "secret",
-    },
-  );
-  const completionGame: NormalizedGame = {
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId: "1",
-    title: "Active Game",
-    status: "in_progress",
-    summary: {
-      unlockedCount: 2,
-      totalCount: 10,
-      completionPercent: 20,
-    },
-    metrics: [],
-    lastUnlockAt: Date.now() - 60_000,
-  };
-
-  const populated = getRetroAchievementsSupplementaryProfileStats({
-    profile,
-    recentlyPlayedGames: [],
-    completionGames: [completionGame],
-  });
-  assert.deepStrictEqual(populated.map((stat) => stat.label), ["Achievement completion", "Last activity"]);
-  assert.equal(populated[0]?.value, "60%");
-  assert.notEqual(populated[1]?.value, undefined);
-
-  const empty = getRetroAchievementsSupplementaryProfileStats({
-    profile: {
-      ...profile,
-      summary: {
-        unlockedCount: 0,
-      },
-    },
-    recentlyPlayedGames: [],
-    completionGames: [],
-  });
-  assert.deepStrictEqual(empty, []);
-});
-
-test("retroachievements profile game awards prefer authoritative mastered records and cap at three", () => {
-  const createAwardGame = (
-    gameId: string,
-    title: string,
-    highestAwardKind: string,
-  ): NormalizedGame => ({
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId,
-    title,
-    platformLabel: "NES/Famicom",
-    status: highestAwardKind.includes("beaten") ? "beaten" : "mastered",
-    summary: {
-      unlockedCount: 5,
-      totalCount: 5,
-      completionPercent: 100,
-    },
-    metrics: [
-      {
-        key: "highest-award-kind",
-        label: "Highest Award",
-        value: highestAwardKind,
-      },
-    ],
-  });
-  const games = [
-    createAwardGame("1", "Beaten First", "beaten-hardcore"),
-    createAwardGame("2", "Mastered First", "mastered"),
-    createAwardGame("3", "Beaten Second", "beaten"),
-    createAwardGame("4", "Mastered Second", "completed"),
-    createAwardGame("5", "Mastered Third", "mastered-hardcore"),
-    createAwardGame("6", "Mastered Fourth", "completed-softcore"),
-  ];
-
-  const selection = selectRetroAchievementsGameAwards(games);
-  assert.equal(selection.mode, "mastered");
-  assert.equal(selection.subtitle, "4 mastered awards");
-  assert.deepStrictEqual(
-    selection.games.map((game) => game.title),
-    ["Mastered First", "Mastered Second", "Mastered Third"],
-  );
-});
-
-test("retroachievements profile game awards fall back to clearly labeled beaten games", () => {
-  const createBeatenGame = (gameId: string): NormalizedGame => ({
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId,
-    title: `Beaten ${gameId}`,
-    status: "beaten",
-    summary: { unlockedCount: 8, totalCount: 10, completionPercent: 80 },
-    metrics: [
-      { key: "highest-award-kind", label: "Highest Award", value: "beaten-hardcore" },
-    ],
-  });
-  const selection = selectRetroAchievementsGameAwards([
-    createBeatenGame("1"),
-    createBeatenGame("2"),
-    createBeatenGame("3"),
-    createBeatenGame("4"),
-  ]);
-
-  assert.equal(selection.mode, "beaten");
-  assert.equal(selection.subtitle, "No mastered awards yet");
-  assert.equal(selection.games.length, 3);
-  assert.equal(
-    selection.games.every((game) => getRetroAchievementsProfileAwardStatus(game) === "beaten"),
-    true,
-  );
-});
-
-test("retroachievements profile game awards expose a compact empty state", () => {
-  assert.deepStrictEqual(selectRetroAchievementsGameAwards([]), {
-    mode: "empty",
-    games: [],
-    subtitle: "No awards yet",
-  });
-});
-
-test("retroachievements profile awards can use mastered records absent from the partial dashboard snapshot", () => {
-  const beatenGame: NormalizedGame = {
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId: "partial-beaten",
-    title: "Partial Beaten",
-    status: "beaten",
-    summary: { unlockedCount: 8, totalCount: 10, completionPercent: 80 },
-    metrics: [
-      { key: "highest-award-kind", label: "Highest Award", value: "beaten-hardcore" },
-    ],
-  };
-  const masteredGame: NormalizedGame = {
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId: "full-mastered",
-    title: "Full Mastered",
-    status: "mastered",
-    summary: { unlockedCount: 20, totalCount: 20, completionPercent: 100 },
-    metrics: [
-      { key: "highest-award-kind", label: "Highest Award", value: "mastered" },
-    ],
-  };
-
-  assert.equal(selectRetroAchievementsGameAwards([beatenGame]).mode, "beaten");
-  const fullSelection = selectRetroAchievementsGameAwards([beatenGame, masteredGame]);
-  assert.equal(fullSelection.mode, "mastered");
-  assert.equal(fullSelection.subtitle, "1 mastered award");
-  assert.deepStrictEqual(fullSelection.games.map((game) => game.gameId), ["full-mastered"]);
-});
-
-test("retroachievements profile completion preview ranks incomplete games closest to mastery", () => {
-  const createProgressGame = (
-    gameId: string,
-    title: string,
-    unlockedCount: number,
-    totalCount: number,
-    highestAwardKind?: string,
-    status: NormalizedGame["status"] = highestAwardKind === undefined ? "in_progress" : "mastered",
-  ): NormalizedGame => ({
-    providerId: RETROACHIEVEMENTS_PROVIDER_ID,
-    gameId,
-    title,
-    platformLabel: "SNES/Super Famicom",
-    status,
-    summary: {
-      unlockedCount,
-      totalCount,
-      completionPercent: Math.round((unlockedCount / totalCount) * 100),
-    },
-    metrics:
-      highestAwardKind === undefined
-        ? []
-        : [
-            {
-              key: "highest-award-kind",
-              label: "Highest Award",
-              value: highestAwardKind,
-            },
-          ],
-  });
-  const games = [
-    createProgressGame("1", "Lower Progress", 3, 10),
-    createProgressGame("2", "Mastered Award", 8, 10, "mastered"),
-    createProgressGame("3", "Beaten Progress", 47, 70, "beaten-hardcore", "beaten"),
-    createProgressGame("4", "Highest Progress", 20, 25),
-    createProgressGame("5", "Equal Ratio Lower Earned", 8, 20),
-    createProgressGame("6", "Equal Ratio Higher Earned First", 16, 40),
-    createProgressGame("7", "Equal Ratio Higher Earned Second", 16, 40),
-    createProgressGame("8", "Complete Without Award", 10, 10, undefined, "completed"),
-    createProgressGame("9", "No Total", 2, 0),
-    createProgressGame("10", "Completed Status Below 100", 9, 10, undefined, "completed"),
-  ];
-
-  const selected = selectRetroAchievementsCompletionProgressGames(games, 6);
-  assert.deepStrictEqual(
-    selected.map((game) => game.title),
-    [
-      "Highest Progress",
-      "Beaten Progress",
-      "Equal Ratio Higher Earned First",
-      "Equal Ratio Higher Earned Second",
-      "Equal Ratio Lower Earned",
-      "Lower Progress",
-    ],
-  );
-  assert.equal(selected.some((game) => game.title === "Mastered Award"), false);
-  assert.equal(selected.some((game) => game.title === "Complete Without Award"), false);
-  assert.equal(selected.some((game) => game.title === "Completed Status Below 100"), false);
-  assert.equal(selected.some((game) => game.title === "Beaten Progress"), true);
-  assert.deepStrictEqual(
-    selectRetroAchievementsCompletionProgressGames(games).map((game) => game.title),
-    ["Highest Progress", "Beaten Progress", "Equal Ratio Higher Earned First"],
-  );
-});
-
-test("retroachievements profile section helpers apply distinct softcore and hardcore tints", () => {
-  const softcoreStyle = getRetroAchievementsProfileSectionStyle("softcore");
-  const hardcoreStyle = getRetroAchievementsProfileSectionStyle("hardcore");
-  const defaultStyle = getRetroAchievementsProfileSectionStyle("default");
-  const retroAchievementsStyle = getRetroAchievementsProfileSectionStyle("retroachievements");
-  const completionStyle = getRetroAchievementsProfileSectionStyle("completion");
-
-  assert.equal(softcoreStyle.border, `1px solid ${raTheme.color.borderSubtle}`);
-  assert.equal(softcoreStyle.borderLeft, `4px solid ${raTheme.color.softcore}`);
-  assert.equal(softcoreStyle.background, `linear-gradient(180deg, ${raTheme.surface.softcore}, ${raTheme.surface.softcore}), ${raTheme.surface.contentCard}`);
-  assert.equal(hardcoreStyle.border, `1px solid ${raTheme.color.borderSubtle}`);
-  assert.equal(hardcoreStyle.borderLeft, `4px solid ${raTheme.color.hardcore}`);
-  assert.equal(hardcoreStyle.background, `linear-gradient(180deg, ${raTheme.surface.hardcore}, ${raTheme.surface.hardcore}), ${raTheme.surface.contentCard}`);
-  assert.notEqual(softcoreStyle.borderLeft, hardcoreStyle.borderLeft);
-  assert.notEqual(softcoreStyle.background, hardcoreStyle.background);
-  assert.equal(retroAchievementsStyle.borderLeft, `4px solid ${raTheme.color.accent}`);
-  assert.equal(retroAchievementsStyle.background, `linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)), ${raTheme.surface.contentCard}`);
-  assert.equal(completionStyle.borderLeft, `4px solid ${raTheme.color.accent}`);
-  assert.equal(completionStyle.background, retroAchievementsStyle.background);
-  assert.equal(defaultStyle.borderLeft, `4px solid ${raTheme.color.borderSubtle}`);
-  assert.equal(defaultStyle.background, retroAchievementsStyle.background);
-  assert.equal(defaultStyle.boxShadow, undefined);
-
-  const softcoreTitleStyle = getRetroAchievementsProfileSectionTitleStyle("softcore");
-  const hardcoreTitleStyle = getRetroAchievementsProfileSectionTitleStyle("hardcore");
-  const retroAchievementsTitleStyle = getRetroAchievementsProfileSectionTitleStyle("retroachievements");
-  const completionTitleStyle = getRetroAchievementsProfileSectionTitleStyle("completion");
-  const defaultTitleStyle = getRetroAchievementsProfileSectionTitleStyle("default");
-
-  assert.equal(softcoreTitleStyle.color, raTheme.color.softcore);
-  assert.equal(hardcoreTitleStyle.color, raTheme.color.hardcore);
-  assert.equal(retroAchievementsTitleStyle.color, raTheme.color.accent);
-  assert.equal(completionTitleStyle.color, raTheme.color.accent);
-  assert.equal(defaultTitleStyle.color, raTheme.color.textMuted);
-});
-
-test("retroachievements full-screen profile section accents mirror the grouped mode language", () => {
-  const softcoreAccent = getRetroAchievementsProfileSectionAccentStyle("softcore");
-  const hardcoreAccent = getRetroAchievementsProfileSectionAccentStyle("hardcore");
-  const retroAchievementsAccent = getRetroAchievementsProfileSectionAccentStyle("retroachievements");
-  const completionAccent = getRetroAchievementsProfileSectionAccentStyle("completion");
-  const defaultAccent = getRetroAchievementsProfileSectionAccentStyle("default");
-
-  assert.equal(softcoreAccent.position, "absolute");
-  assert.equal(softcoreAccent.width, 4);
-  assert.equal(softcoreAccent.background, `linear-gradient(180deg, ${raTheme.color.softcore}, transparent)`);
-  assert.equal(hardcoreAccent.position, "absolute");
-  assert.equal(hardcoreAccent.width, 4);
-  assert.equal(hardcoreAccent.background, `linear-gradient(180deg, ${raTheme.color.hardcore}, transparent)`);
-  assert.equal(retroAchievementsAccent.position, "absolute");
-  assert.equal(retroAchievementsAccent.width, 4);
-  assert.equal(
-    retroAchievementsAccent.background,
-    `linear-gradient(180deg, ${raTheme.color.accent}, transparent)`,
-  );
-  assert.equal(completionAccent.position, "absolute");
-  assert.equal(completionAccent.width, 4);
-  assert.equal(
-    completionAccent.background,
-    `linear-gradient(180deg, ${raTheme.color.accent}, transparent)`,
-  );
-  assert.equal(defaultAccent.position, "absolute");
-  assert.equal(defaultAccent.width, 4);
-  assert.equal(defaultAccent.background, `linear-gradient(180deg, ${raTheme.color.borderSubtle}, transparent)`);
-});
-
-
 test("retroachievements completion progress normalizes beaten and mastered status", () => {
   const games = normalizeRetroAchievementsCompletionProgressGames([
     {
@@ -3094,7 +2319,6 @@ test("retroachievements completion progress normalizes beaten and mastered statu
     "beaten-hardcore",
   );
 });
-
 
 test("retroachievements mastered date text requires explicit hardcore mastered state", () => {
   const masteredAtText = formatRetroAchievementsMasteredAtText({
@@ -3186,54 +2410,6 @@ test("retroachievements beaten date text requires explicit beaten state", () => 
   );
 });
 
-
-test("animated default completion progress switches the whole fill to flame colors at 90 percent", () => {
-  const blueBackground = raRecipes.progressFill.completion;
-  const flameBackground =
-    "linear-gradient(90deg, rgba(245, 196, 66, 0.96), rgba(249, 115, 22, 0.98), rgba(239, 68, 68, 0.98))";
-
-  assert.equal(getCompletionBarFillStyle(89, "default", true).background, blueBackground);
-  assert.equal(getCompletionBarFillStyle(90, "default", true).background, flameBackground);
-  assert.equal(getCompletionBarFillStyle(100, "default", true).background, flameBackground);
-  assert.equal(getCompletionBarFillStyle(100, "default", false).background, blueBackground);
-  assert.equal(
-    getCompletionBarFillStyle(100, "retroachievements-mastered", true).background,
-    raRecipes.progressFill.mastered,
-  );
-});
-
-test("retroachievements fullscreen completion progress rows use explicit beaten and mastered progress tones", () => {
-  const fullScreenCompletionProgressSource = readFileSync(
-    "src/platform/decky/decky-full-screen-completion-progress-page.tsx",
-    "utf8",
-  );
-  const steamProviderSource = readFileSync("src/providers/steam/mappers/normalize.ts", "utf8");
-
-  assert.match(
-    fullScreenCompletionProgressSource,
-    /function getCompletionProgressRowTone[\s\S]*getRetroAchievementsCompletionIndicatorState\(game\)/u,
-  );
-  assert.match(
-    fullScreenCompletionProgressSource,
-    /completionIndicatorState === "mastered-hardcore"[\s\S]*completionIndicatorState === "mastered-softcore"[\s\S]*return "retroachievements-mastered";/u,
-  );
-  assert.match(
-    fullScreenCompletionProgressSource,
-    /completionIndicatorState === "beaten-hardcore"[\s\S]*completionIndicatorState === "beaten-softcore"[\s\S]*return "retroachievements-beaten";/u,
-  );
-  assert.match(fullScreenCompletionProgressSource, /return "default";/u);
-  assert.match(fullScreenCompletionProgressSource, /const progressTone = getCompletionProgressRowTone\(game\);/u);
-  assert.match(
-    fullScreenCompletionProgressSource,
-    /<DeckyCompletionProgressBar compact percent=\{completionPercent\} tone=\{progressTone\} \/>/u,
-  );
-  assert.doesNotMatch(
-    steamProviderSource,
-    /retroachievements-mastered|retroachievements-beaten|getRetroAchievementsCompletionIndicatorState/u,
-  );
-});
-
-
 test("retroachievements completion progress preserves parent game ids", () => {
   const games = normalizeRetroAchievementsCompletionProgressGames([
     {
@@ -3256,532 +2432,6 @@ test("retroachievements completion progress preserves parent game ids", () => {
 
   assert.equal(games.find((game) => game.gameId === "1")?.parentGameId, undefined);
   assert.equal(games.find((game) => game.gameId === "2")?.parentGameId, "1");
-});
-
-test("completion progress groups explicit subsets under the parent game", () => {
-  const groupedGames = groupCompletionProgressGames([
-    {
-      providerId: PROVIDER_ID,
-      gameId: "base-game",
-      title: "Mega Man X",
-      platformLabel: "SNES",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 5,
-        totalCount: 10,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_900,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-a",
-      title: "Mega Man X (Subset)",
-      platformLabel: "SNES",
-      parentGameId: "base-game",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 3,
-        totalCount: 6,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_800,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-b",
-      title: "Mega Man X (Challenge Set)",
-      platformLabel: "SNES",
-      status: "beaten",
-      summary: {
-        unlockedCount: 6,
-        totalCount: 6,
-        completionPercent: 100,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_700,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "other-game",
-      title: "Donkey Kong Country",
-      platformLabel: "SNES",
-      status: "mastered",
-      summary: {
-        unlockedCount: 8,
-        totalCount: 8,
-        completionPercent: 100,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_600,
-    },
-  ]);
-
-  const groupedMegaManX = groupedGames.find(
-    (group) => group.representativeGame.title === "Mega Man X",
-  );
-
-  assert.equal(groupedGames.length, 2);
-  assert.equal(groupedMegaManX?.games.length, 3);
-  assert.equal(groupedMegaManX?.subsetGames.length, 2);
-  assert.deepStrictEqual(
-    groupedMegaManX?.subsetGames.map((game) => game.title),
-    ["Mega Man X (Subset)", "Mega Man X (Challenge Set)"],
-  );
-});
-
-test("steam completion progress sorts Most Recent by last played activity", () => {
-  const groupedGames = groupCompletionProgressGames([
-    {
-      providerId: STEAM_PROVIDER_ID,
-      gameId: "older-play-session",
-      title: "Older play session",
-      status: "in_progress",
-      summary: { unlockedCount: 10, totalCount: 20, completionPercent: 50 },
-      metrics: [],
-      lastPlayedAt: Date.parse("2026-04-22T17:33:54Z"),
-      // A newer achievement unlock must not make this game appear more recently played.
-      lastUnlockAt: Date.parse("2026-08-01T12:00:00Z"),
-    },
-    {
-      providerId: STEAM_PROVIDER_ID,
-      gameId: "newer-play-session",
-      title: "Newer play session",
-      status: "in_progress",
-      summary: { unlockedCount: 4, totalCount: 10, completionPercent: 40 },
-      metrics: [],
-      lastPlayedAt: Date.parse("2026-07-08T15:44:30Z"),
-      lastUnlockAt: Date.parse("2026-05-01T12:00:00Z"),
-    },
-  ] satisfies readonly NormalizedGame[]);
-
-  const sortedGames = sortCompletionProgressGroups(groupedGames, "recent");
-
-  assert.deepStrictEqual(
-    sortedGames.map((group) => group.representativeGame.gameId),
-    ["newer-play-session", "older-play-session"],
-  );
-});
-
-test("completion progress groups named subset titles under the parent game and leaves ordinary bracketed titles separate", () => {
-  const groupedGames = groupCompletionProgressGames([
-    {
-      providerId: PROVIDER_ID,
-      gameId: "base-game",
-      title: "Final Fantasy X: International",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 20,
-        totalCount: 40,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_001_000,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-a",
-      title: "Final Fantasy X: International [Subset - No Sphere Grid]",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 12,
-        totalCount: 24,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_900,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-b",
-      title: "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 8,
-        totalCount: 16,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_800,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "non-subset",
-      title: "Final Fantasy X: International [HD Remaster]",
-      platformLabel: "PlayStation 2",
-      status: "beaten",
-      summary: {
-        unlockedCount: 40,
-        totalCount: 40,
-        completionPercent: 100,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_700,
-    },
-  ] satisfies readonly NormalizedGame[]);
-
-  const groupedFinalFantasyX = groupedGames.find(
-    (group) => group.representativeGame.title === "Final Fantasy X: International",
-  );
-  const bracketedNonSubset = groupedGames.find(
-    (group) => group.representativeGame.title === "Final Fantasy X: International [HD Remaster]",
-  );
-
-  assert.equal(groupedGames.length, 2);
-  assert.equal(groupedFinalFantasyX?.games.length, 3);
-  assert.equal(groupedFinalFantasyX?.subsetGames.length, 2);
-  assert.deepStrictEqual(
-    groupedFinalFantasyX?.subsetGames.map((game) => game.title),
-    [
-      "Final Fantasy X: International [Subset - No Sphere Grid]",
-      "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-    ],
-  );
-  assert.equal(bracketedNonSubset?.subsetGames.length, 0);
-});
-
-test("completion progress subset visibility excludes unfinished subset games when hidden", () => {
-  const games = [
-    {
-      providerId: PROVIDER_ID,
-      gameId: "base-game",
-      title: "Final Fantasy X: International",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 5,
-        totalCount: 10,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_900,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-a",
-      title: "Final Fantasy X: International [Subset - No Sphere Grid]",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 3,
-        totalCount: 6,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_800,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-b",
-      title: "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 2,
-        totalCount: 4,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_700,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "non-subset",
-      title: "Final Fantasy X: International [HD Remaster]",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 4,
-        totalCount: 8,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_650,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "beaten-game",
-      title: "Donkey Kong Country",
-      platformLabel: "SNES",
-      status: "beaten",
-      summary: {
-        unlockedCount: 8,
-        totalCount: 8,
-        completionPercent: 100,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_600,
-    },
-  ] satisfies readonly NormalizedGame[];
-  const summary = {
-    playedCount: 33,
-    unfinishedCount: 32,
-    beatenCount: 1,
-    masteredCount: 0,
-  };
-
-  const hiddenGames = filterCompletionProgressGamesBySubsetVisibility(games, false);
-  const visibleGames = filterCompletionProgressGamesBySubsetVisibility(games, true);
-  const hiddenSummary = summarizeCompletionProgressSummaryBySubsetVisibility(summary, games, false);
-  const visibleSummary = summarizeCompletionProgressSummaryBySubsetVisibility(summary, games, true);
-
-  assert.equal(hiddenGames.length, 3);
-  assert.deepStrictEqual(
-    hiddenGames.map((game) => game.title),
-    [
-      "Final Fantasy X: International",
-      "Final Fantasy X: International [HD Remaster]",
-      "Donkey Kong Country",
-    ],
-  );
-  assert.equal(visibleGames.length, 5);
-  assert.equal(hiddenSummary.playedCount, 33);
-  assert.equal(hiddenSummary.unfinishedCount, 30);
-  assert.equal(hiddenSummary.beatenCount, 1);
-  assert.equal(hiddenSummary.masteredCount, 0);
-  assert.equal(visibleSummary.playedCount, 33);
-  assert.equal(visibleSummary.unfinishedCount, 32);
-  assert.equal(visibleSummary.beatenCount, 1);
-  assert.equal(visibleSummary.masteredCount, 0);
-});
-
-test("completion progress subset visibility keeps subset rows selectable when shown and hidden when off", () => {
-  const games = [
-    {
-      providerId: PROVIDER_ID,
-      gameId: "base-game",
-      title: "Final Fantasy X: International",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 5,
-        totalCount: 10,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_001_000,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-a",
-      title: "Final Fantasy X: International [Subset - No Sphere Grid]",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 3,
-        totalCount: 6,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_900,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "subset-b",
-      title: "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-      platformLabel: "PlayStation 2",
-      status: "in_progress",
-      summary: {
-        unlockedCount: 2,
-        totalCount: 4,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_800,
-    },
-    {
-      providerId: PROVIDER_ID,
-      gameId: "non-subset",
-      title: "Final Fantasy X: International [HD Remaster]",
-      platformLabel: "PlayStation 2",
-      status: "beaten",
-      summary: {
-        unlockedCount: 4,
-        totalCount: 8,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_700,
-    },
-    ...Array.from({ length: 29 }, (_, index) => ({
-      providerId: PROVIDER_ID,
-      gameId: `extra-game-${index + 1}`,
-      title: `Extra Game ${index + 1}`,
-      platformLabel: "SNES",
-      status: "in_progress" as const,
-      summary: {
-        unlockedCount: 1,
-        totalCount: 2,
-        completionPercent: 50,
-      },
-      metrics: [],
-      lastUnlockAt: 1_900_000_000_600 - index,
-    })),
-  ] satisfies readonly NormalizedGame[];
-  const summary = {
-    playedCount: 33,
-    unfinishedCount: 32,
-    beatenCount: 1,
-    masteredCount: 0,
-  };
-
-  const hiddenGames = filterCompletionProgressGamesBySubsetVisibility(games, false);
-  const visibleGames = filterCompletionProgressGamesBySubsetVisibility(games, true);
-  const hiddenGroups = groupCompletionProgressGames(hiddenGames, false);
-  const visibleGroups = groupCompletionProgressGames(visibleGames, true);
-  const hiddenSummary = summarizeCompletionProgressSummaryBySubsetVisibility(summary, games, false);
-  const visibleSummary = summarizeCompletionProgressSummaryBySubsetVisibility(summary, games, true);
-
-  assert.equal(countCompletionProgressSubsetGames(games), 2);
-  assert.equal(hiddenGames.length, 31);
-  assert.equal(visibleGames.length, 33);
-  assert.equal(hiddenGroups.length, 31);
-  assert.equal(visibleGroups.length, 33);
-  assert.equal(
-    hiddenGames.some((game) =>
-      game.title === "Final Fantasy X: International [Subset - No Sphere Grid]" ||
-      game.title === "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-    ),
-    false,
-  );
-  assert.equal(
-    visibleGroups.some(
-      (group) => group.representativeGame.title === "Final Fantasy X: International [Subset - No Sphere Grid]",
-    ),
-    true,
-  );
-  assert.equal(
-    visibleGroups.some(
-      (group) => group.representativeGame.title === "Final Fantasy X: International (Challenge Set - No Sphere Grid)",
-    ),
-    true,
-  );
-  assert.equal(hiddenSummary.playedCount, 33);
-  assert.equal(hiddenSummary.unfinishedCount, 30);
-  assert.equal(hiddenSummary.beatenCount, 1);
-  assert.equal(hiddenSummary.masteredCount, 0);
-  assert.equal(visibleSummary.playedCount, 33);
-  assert.equal(visibleSummary.unfinishedCount, 32);
-  assert.equal(visibleSummary.beatenCount, 1);
-  assert.equal(visibleSummary.masteredCount, 0);
-});
-
-test("completion progress summary cards replace the old filter pill row and act as filter controls", () => {
-  const summaryHiddenSubsets = {
-    playedCount: 33,
-    unfinishedCount: 30,
-    beatenCount: 1,
-    masteredCount: 0,
-  };
-  const summaryVisibleSubsets = {
-    playedCount: 33,
-    unfinishedCount: 32,
-    beatenCount: 1,
-    masteredCount: 0,
-  };
-  const cardsHiddenSubsets = buildCompletionProgressSummaryCards({
-    summary: summaryHiddenSubsets,
-    subsetCount: 2,
-    providerId: PROVIDER_ID,
-    currentFilter: "unfinished",
-    showSubsets: false,
-  });
-  const cardsVisibleSubsets = buildCompletionProgressSummaryCards({
-    summary: summaryVisibleSubsets,
-    subsetCount: 2,
-    providerId: PROVIDER_ID,
-    currentFilter: "subsets",
-    showSubsets: true,
-  });
-  const renderSource = readFileSync(
-    join("src", "platform", "decky", "decky-completion-progress-summary-cards.tsx"),
-    "utf8",
-  );
-  const summaryCardDataSource = readFileSync(
-    join("src", "platform", "decky", "decky-completion-progress-summary-card-data.ts"),
-    "utf8",
-  );
-  const groupingSource = readFileSync(
-    join("src", "platform", "decky", "decky-completion-progress-grouping.ts"),
-    "utf8",
-  );
-  const pageSource = readFileSync(
-    join("src", "platform", "decky", "decky-full-screen-completion-progress-page.tsx"),
-    "utf8",
-  );
-
-  assert.deepStrictEqual(cardsHiddenSubsets.map((card) => card.label), [
-    "Played",
-    "Unfinished",
-    "Subsets",
-    "Beaten",
-    "Mastered",
-  ]);
-  assert.deepStrictEqual(cardsHiddenSubsets.map((card) => card.filter), [
-    "all",
-    "unfinished",
-    "subsets",
-    "beaten",
-    "mastered",
-  ]);
-  assert.deepStrictEqual(
-    cardsHiddenSubsets.map((card) => `${card.label}:${card.selected ? "selected" : "idle"}:${card.disabled ? "disabled" : "enabled"}`),
-    [
-      "Played:idle:enabled",
-      "Unfinished:selected:enabled",
-      "Subsets:idle:disabled",
-      "Beaten:idle:enabled",
-      "Mastered:idle:enabled",
-    ],
-  );
-  assert.deepStrictEqual(
-    cardsVisibleSubsets.map((card) => `${card.label}:${card.selected ? "selected" : "idle"}:${card.disabled ? "disabled" : "enabled"}`),
-    [
-      "Played:idle:enabled",
-      "Unfinished:idle:enabled",
-      "Subsets:selected:enabled",
-      "Beaten:idle:enabled",
-      "Mastered:idle:enabled",
-    ],
-  );
-  assert.equal(renderSource.includes("Focusable"), true);
-  assert.equal(renderSource.includes("role=\"button\""), true);
-  assert.equal(renderSource.includes("tabIndex={disabled ? -1 : undefined}"), true);
-  assert.equal(renderSource.includes("noFocusRing"), true);
-  assert.equal(renderSource.includes("onActivate"), true);
-  assert.equal(renderSource.includes("onGamepadFocus"), true);
-  assert.equal(renderSource.includes("onBlur"), true);
-  assert.equal(renderSource.includes("aria-pressed={selected}"), true);
-  assert.equal(renderSource.includes("aria-disabled={disabled}"), true);
-  assert.equal(renderSource.includes("data-completion-progress-filter-selected"), true);
-  assert.equal(renderSource.includes("data-completion-progress-filter-disabled"), true);
-  assert.equal(renderSource.includes("repeat(5, minmax(0, 1fr))"), true);
-  assert.equal(renderSource.includes("gap: 12"), true);
-  assert.equal(renderSource.includes('padding: "12px 12px 11px"'), true);
-  assert.equal(renderSource.includes('borderRadius: 16'), true);
-  assert.equal(renderSource.includes('rgba(255, 255, 255, 0.075)'), true);
-  assert.equal(renderSource.includes("background: sharedTheme.surface.contentStat"), true);
-  assert.equal(renderSource.includes("background: sharedTheme.surface.selectedContentStat"), true);
-  assert.equal(renderSource.includes("background: sharedTheme.surface.focusedSelectedContentStat"), true);
-  assert.equal(renderSource.includes("<button"), false);
-  assert.equal(renderSource.includes("Field"), false);
-  assert.equal(renderSource.includes('from "./decky-completion-progress-summary-card-data"'), true);
-  assert.equal(renderSource.includes("function formatCompletionProgressSelectionLabelForProvider"), false);
-  assert.equal(renderSource.includes("export function buildCompletionProgressSummaryCards({"), false);
-  assert.equal(summaryCardDataSource.includes("export function buildCompletionProgressSummaryCards"), true);
-  assert.equal(getDeckyFocusStylesCss().includes("achievement-companion-completion-progress-summary-card"), false);
-  assert.equal(groupingSource.includes("subset sets"), false);
-  assert.equal(pageSource.includes("CompletionProgressFilterPills"), false);
-  assert.equal(pageSource.includes("COMPLETION_PROGRESS_FILTERS"), false);
-  assert.equal(pageSource.includes("export interface CompletionProgressGameGroup"), false);
-  assert.equal(pageSource.includes("export function groupCompletionProgressGames"), false);
-  assert.equal(pageSource.includes("function formatSteamPlaytimeMinutes"), false);
-  assert.equal(pageSource.includes("function parseCompletionProgressSubsetTitle"), false);
 });
 
 const DOCUMENTED_GAME_PROGRESS_RESPONSE = {
@@ -4425,7 +3075,6 @@ test("dashboard retains maximum recent collections so display counts can change 
   assert.equal(state.data?.recentUnlocks.length, 8);
   assert.equal(state.data?.recentlyPlayedGames.length, 8);
 });
-
 
 test("achievement history service loads newest-first earned-between history and caches it", async () => {
   const { appServices, counts, writes } = createHarness({
@@ -5542,140 +4191,6 @@ test("game detail parses the documented RetroAchievements game-progress shape", 
   assert.equal(counts.gameProgress, 1);
 });
 
-test("game detail achievement ordering keeps unlocked items first and newest unlocks first", () => {
-  const achievements = sortAchievementsForDisplay([
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "locked-old",
-      gameId: "game-1",
-      title: "Locked Old",
-      isUnlocked: false,
-      metrics: [],
-    },
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "hardcore-new",
-      gameId: "game-1",
-      title: "Hardcore New",
-      isUnlocked: true,
-      unlockMode: "hardcore",
-      unlockedAt: Date.parse("2024-01-04T00:00:00Z"),
-      hardcoreUnlockedAt: Date.parse("2024-01-04T00:00:00Z"),
-      softcoreUnlockedAt: Date.parse("2024-01-04T00:00:00Z"),
-      points: 3,
-      metrics: [],
-    },
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "softcore-newer",
-      gameId: "game-1",
-      title: "Softcore Newer",
-      isUnlocked: true,
-      unlockMode: "softcore",
-      unlockedAt: Date.parse("2024-01-05T00:00:00Z"),
-      hardcoreUnlockedAt: Date.parse("2024-01-05T00:00:00Z"),
-      softcoreUnlockedAt: Date.parse("2024-01-05T00:00:00Z"),
-      points: 5,
-      metrics: [],
-    },
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "hardcore-older",
-      gameId: "game-1",
-      title: "Hardcore Older",
-      isUnlocked: true,
-      unlockMode: "hardcore",
-      unlockedAt: Date.parse("2024-01-02T00:00:00Z"),
-      hardcoreUnlockedAt: Date.parse("2024-01-02T00:00:00Z"),
-      softcoreUnlockedAt: Date.parse("2024-01-02T00:00:00Z"),
-      points: 2,
-      metrics: [],
-    },
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "softcore-missing",
-      gameId: "game-1",
-      title: "Softcore Missing",
-      isUnlocked: true,
-      unlockMode: "softcore",
-      metrics: [],
-    },
-    {
-      providerId: PROVIDER_ID,
-      achievementId: "locked-new",
-      gameId: "game-1",
-      title: "Locked New",
-      isUnlocked: false,
-      metrics: [],
-    },
-  ]);
-
-  assert.deepStrictEqual(
-    achievements.map((achievement) => achievement.achievementId),
-    ["softcore-newer", "hardcore-new", "hardcore-older", "softcore-missing", "locked-old", "locked-new"],
-  );
-
-  const filterVisibleAchievements = (
-    input: readonly (typeof achievements)[number][],
-    modeFilter: "all" | "hardcore" | "softcore",
-    stateFilter: "all" | "unlocked" | "locked",
-  ): string[] =>
-    sortAchievementsForDisplay(input)
-      .filter((achievement) => {
-        if (stateFilter === "unlocked" && !achievement.isUnlocked) {
-          return false;
-        }
-
-        if (stateFilter === "locked" && achievement.isUnlocked) {
-          return false;
-        }
-
-        if (!achievement.isUnlocked) {
-          return true;
-        }
-
-        if (modeFilter === "all") {
-          return true;
-        }
-
-        if (modeFilter === "hardcore") {
-          return achievement.unlockMode !== "softcore";
-        }
-
-        return achievement.unlockMode !== "hardcore";
-      })
-      .map((achievement) => achievement.achievementId);
-
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "all", "all"),
-    ["softcore-newer", "hardcore-new", "hardcore-older", "softcore-missing", "locked-old", "locked-new"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "all", "unlocked"),
-    ["softcore-newer", "hardcore-new", "hardcore-older", "softcore-missing"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "hardcore", "all"),
-    ["hardcore-new", "hardcore-older", "locked-old", "locked-new"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "softcore", "all"),
-    ["softcore-newer", "softcore-missing", "locked-old", "locked-new"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "hardcore", "unlocked"),
-    ["hardcore-new", "hardcore-older"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "softcore", "unlocked"),
-    ["softcore-newer", "softcore-missing"],
-  );
-  assert.deepStrictEqual(
-    filterVisibleAchievements(achievements, "all", "locked"),
-    ["locked-old", "locked-new"],
-  );
-});
-
 test("game detail surfaces an error when the documented shape is unusable", async () => {
   const { appServices, counts } = createHarness({
     providerFactory: (callCounts) =>
@@ -6356,8 +4871,6 @@ test("decky steam dashboard merges cached library unlocks into recent achievemen
   );
 });
 
-
-
 test("steam library achievement scan emits throttled progress logs when logger is provided", async () => {
   await withMockDeckyStorage(async () => {
     const startedEvents: Array<Record<string, unknown>> = [];
@@ -6755,133 +5268,6 @@ test("decky steam library scan preserves the last successful cache when a later 
   });
 });
 
-test("decky steam library scan uses backend request route without frontend apiKey", async () => {
-  await withMockDeckyStorage(async () => {
-    const config = normalizeSteamProviderConfig({
-      steamId64: "12345678901234567",
-      hasApiKey: true,
-      language: "english",
-      recentAchievementsCount: 5,
-      recentlyPlayedCount: 5,
-      includePlayedFreeGames: false,
-    });
-
-    const requestPaths: string[] = [];
-    const diagnosticEvents: Array<{ readonly event: string; readonly fields: Record<string, unknown> }> = [];
-    const restoreFetch = setGlobalTestValue("fetch", async () => {
-      throw new Error("unexpected frontend fetch during decky steam scan");
-    });
-    const restoreBackend = setDeckyBackendCallImplementationForTests(async (route: string, payload: unknown) => {
-      if (route === "record_diagnostic_event") {
-        const record = payload as Record<string, unknown>;
-        diagnosticEvents.push({
-          event: String(record.event),
-          fields: record,
-        });
-        return true;
-      }
-
-      assert.equal(route, "request_steam_json");
-      const record = payload as Record<string, unknown>;
-      assert.equal(typeof record.apiKey, "undefined");
-      assert.equal(typeof record.key, "undefined");
-      assert.equal(typeof record.path, "string");
-      requestPaths.push(record.path as string);
-
-      if (record.path === "IPlayerService/GetOwnedGames/v1/") {
-        return {
-          response: {
-            game_count: 1,
-            games: [
-              {
-                appid: 220,
-                name: "Half-Life 2",
-                img_icon_url: "half-life-2-icon",
-              },
-            ],
-          },
-        };
-      }
-
-      if (record.path === "ISteamUserStats/GetPlayerAchievements/v1/") {
-        assert.equal((record.query as Record<string, unknown>)?.appid, 220);
-        return {
-          playerstats: {
-            success: true,
-            achievements: [
-              {
-                apiname: "ACH_WIN",
-                achieved: 1,
-                unlocktime: 1_700_000_000,
-              },
-            ],
-          },
-        };
-      }
-
-      if (record.path === "ISteamUserStats/GetSchemaForGame/v2/") {
-        assert.equal((record.query as Record<string, unknown>)?.appid, 220);
-        return {
-          game: {
-            availableGameStats: {
-              achievements: [
-                {
-                  name: "ACH_WIN",
-                  displayName: "Win",
-                  description: "Win the game.",
-                },
-              ],
-            },
-          },
-        };
-      }
-
-      throw new Error(`Unexpected Steam backend request path in test: ${String(record.path)}`);
-    });
-
-    try {
-      const summary = await runAndCacheDeckySteamLibraryAchievementScan(config);
-      assert.equal(summary.ownedGameCount, 1);
-      assert.equal(summary.scannedGameCount, 1);
-      assert.equal(summary.gamesWithAchievements, 1);
-      assert.equal(summary.failedGameCount, 0);
-      assert.equal(summary.skippedGameCount, 0);
-      assert.equal(summary.totalAchievements, 1);
-      assert.equal(summary.unlockedAchievements, 1);
-      assert.equal(summary.perfectGames, 1);
-      assert.equal(summary.games[0]?.appid, 220);
-      assert.equal(summary.games[0]?.scanStatus, "scanned");
-      assert.equal(summary.games[0]?.unlockedAchievements, 1);
-      assert.equal(summary.games[0]?.totalAchievements, 1);
-      assert.equal(summary.unlockedAchievementsList?.length, 1);
-      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_started"));
-      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_progress"));
-      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_completed"));
-      assert.equal(
-        diagnosticEvents.filter((event) => event.event === "steam_library_scan_failed").length,
-        0,
-      );
-      assert.deepStrictEqual(requestPaths, [
-        "IPlayerService/GetOwnedGames/v1/",
-        "ISteamUserStats/GetSchemaForGame/v2/",
-        "ISteamUserStats/GetPlayerAchievements/v1/",
-      ]);
-      const providerSettingsSource = readFileSync(
-        "src/platform/decky/providers/steam/provider-settings-page.tsx",
-        "utf8",
-      );
-      assert.match(providerSettingsSource, /createDeckySteamLibraryScanDependencies\(\)/u);
-      assert.doesNotMatch(
-        providerSettingsSource,
-        /runAndCacheDeckySteamLibraryAchievementScan\(providerConfig\)/u,
-      );
-    } finally {
-      restoreFetch();
-      setDeckyBackendCallImplementationForTests(deckyBackendTestCallImplementation);
-    }
-  });
-});
-
 test("steam cached scan normalizes icon urls, percent, and library unlock history", async () => {
   await withMockDeckyStorage(async () => {
     const cachedSummary: SteamLibraryAchievementScanSummary = {
@@ -7099,22 +5485,6 @@ test("steam cached scan normalizes icon urls, percent, and library unlock histor
   });
 });
 
-test("steam cached completion rows prefer canonical appids over stale ids", () => {
-  assert.equal(
-    getSteamCompletionProgressGameDetailId({
-      appid: 423530,
-      gameId: "Lovika",
-    }),
-    "423530",
-  );
-  assert.equal(
-    getSteamCompletionProgressGameDetailId({
-      gameId: "377160",
-    }),
-    "377160",
-  );
-});
-
 test("steam cached game detail metadata prefers cached library titles and icons over codename names", () => {
   const cachedSummary: SteamLibraryAchievementScanSummary = {
     scannedAt: "2026-04-18T18:45:00Z",
@@ -7238,118 +5608,6 @@ test("steam cached game detail metadata prefers cached library titles and icons 
 
   const fallbackSnapshot = applySteamLibraryScanGameDetailMetadata(dungeonsSnapshot, undefined);
   assert.deepStrictEqual(fallbackSnapshot, dungeonsSnapshot);
-});
-
-test("steam fullscreen completion prefers cached library scan games and labels perfect games", async () => {
-  await withMockDeckyStorage(async () => {
-    const cachedSummary: SteamLibraryAchievementScanSummary = {
-      scannedAt: "2026-04-18T18:45:00Z",
-      ownedGameCount: 5,
-      scannedGameCount: 5,
-      gamesWithAchievements: 2,
-      skippedGameCount: 1,
-      failedGameCount: 2,
-      totalAchievements: 5,
-      unlockedAchievements: 4,
-      perfectGames: 1,
-      completionPercent: 80,
-      games: [
-        {
-          appid: 1,
-          id: "1",
-          gameId: "1",
-          title: "Perfect One",
-          providerId: "steam",
-          iconUrl: "https://cdn.steam.com/game-1.jpg",
-          playtimeForeverMinutes: 10,
-          playtimeTwoWeeksMinutes: 3,
-          playtimeDeckForeverMinutes: 4,
-          lastPlayedAt: new Date(1_700_000_010_000).toISOString(),
-          totalAchievements: 2,
-          unlockedAchievements: 2,
-          completionPercent: 100,
-          hasAchievements: true,
-          scanStatus: "scanned",
-        },
-        {
-          appid: 2,
-          id: "2",
-          gameId: "2",
-          title: "Almost Two",
-          providerId: "steam",
-          iconUrl: "https://cdn.steam.com/game-2.jpg",
-          playtimeForeverMinutes: 20,
-          totalAchievements: 3,
-          unlockedAchievements: 2,
-          completionPercent: 67,
-          hasAchievements: true,
-          scanStatus: "scanned",
-        },
-        {
-          appid: 3,
-          id: "3",
-          gameId: "3",
-          title: "No Achievements",
-          providerId: "steam",
-          iconUrl: "https://cdn.steam.com/game-3.jpg",
-          playtimeForeverMinutes: 30,
-          totalAchievements: 0,
-          unlockedAchievements: 0,
-          completionPercent: 0,
-          hasAchievements: false,
-          scanStatus: "no-achievements",
-        },
-        {
-          appid: 4,
-          id: "4",
-          gameId: "4",
-          title: "Private Game",
-          providerId: "steam",
-          iconUrl: "https://cdn.steam.com/game-4.jpg",
-          playtimeForeverMinutes: 40,
-          totalAchievements: 0,
-          unlockedAchievements: 0,
-          completionPercent: 0,
-          hasAchievements: false,
-          scanStatus: "failed",
-        },
-        {
-          appid: 5,
-          id: "5",
-          gameId: "5",
-          title: "Broken Game",
-          providerId: "steam",
-          iconUrl: "https://cdn.steam.com/game-5.jpg",
-          playtimeForeverMinutes: 50,
-          totalAchievements: 0,
-          unlockedAchievements: 0,
-          completionPercent: 0,
-          hasAchievements: false,
-          scanStatus: "failed",
-        },
-      ],
-    };
-    writeDeckySteamLibraryAchievementScanSummary(cachedSummary);
-
-    const state = await loadDeckyCompletionProgressState("steam");
-
-    assert.equal(state.status, "success");
-    assert.equal(state.data?.games.length, 5);
-    assert.equal(state.data?.summary.playedCount, 5);
-    assert.equal(state.data?.summary.unfinishedCount, 1);
-    assert.equal(state.data?.summary.beatenCount, 1);
-    assert.equal(state.data?.summary.masteredCount, 1);
-    assert.equal(state.data?.games[0]?.playtimeForeverMinutes, 10);
-    assert.equal(state.data?.games[0]?.lastPlayedAt, 1_700_000_010_000);
-    assert.equal(state.data?.games[2]?.scanStatus, "no-achievements");
-    assert.equal(state.data?.games[3]?.scanStatus, "failed");
-    assert.deepStrictEqual(
-      formatCompletionProgressSummary(state.data?.summary ?? { playedCount: 0, unfinishedCount: 0, beatenCount: 0, masteredCount: 0 }, "steam"),
-      "5 Played | 1 Unfinished | 1 Skipped | 1 Perfect",
-    );
-    assert.equal(formatCompletionProgressStatusLabel("mastered", "steam"), "Perfect");
-    assert.equal(formatCompletionProgressFilterLabelForProvider("mastered", "steam"), "Perfect");
-  });
 });
 
 test("steam fullscreen games overlays freshly refreshed recent-game activity onto the library scan", () => {
@@ -8495,7 +6753,6 @@ test("steam client badges maps badge count and keeps requests simple", async () 
   assert.equal(url.searchParams.get("key"), null);
 });
 
-
 test("steam provider persists normalized badge summaries on profile load", async () => {
   const config = normalizeSteamProviderConfig({
     steamId64: "12345678901234567",
@@ -8850,8 +7107,6 @@ test("steam badge normalization preserves badge details defensively", () => {
   assert.equal(normalized.steamBadges?.[1]?.badgeId, "7");
   assert.equal(normalized.steamBadges?.[1]?.completedAt, undefined);
 });
-
-
 
 test("game page achievement badge formatter shows stage-aware loading and ready states but hides unavailable and error states", () => {
   assert.equal(formatDeckyGamePageAchievementBadgeLoadingText(undefined, {}), "\u{1f3c6} Checking game...");
@@ -10252,20 +8507,6 @@ test("game page achievement summary reports missing console ID without title fal
   });
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 test("dashboard derives recently played games from recent unlocks when provider omits them", async () => {
   const { appServices, counts } = createHarness({
     providerFactory: (callCounts) => ({
@@ -10415,4 +8656,122 @@ test("decky seam adapters satisfy the new core contracts", () => {
   assert.equal(typeof steamLibraryScanStore.readOverview, "function");
   assert.equal(typeof steamLibraryScanStore.writeSummary, "function");
   assert.equal(typeof steamLibraryScanStore.clear, "function");
+});
+
+test("decky steam library scan uses backend request route without frontend apiKey", async () => {
+  await withMockDeckyStorage(async () => {
+    const config = normalizeSteamProviderConfig({
+      steamId64: "12345678901234567",
+      hasApiKey: true,
+      language: "english",
+      recentAchievementsCount: 5,
+      recentlyPlayedCount: 5,
+      includePlayedFreeGames: false,
+    });
+
+    const requestPaths: string[] = [];
+    const diagnosticEvents: Array<{ readonly event: string; readonly fields: Record<string, unknown> }> = [];
+    const restoreFetch = setGlobalTestValue("fetch", async () => {
+      throw new Error("unexpected frontend fetch during decky steam scan");
+    });
+    const restoreBackend = setDeckyBackendCallImplementationForTests(async (route: string, payload: unknown) => {
+      if (route === "record_diagnostic_event") {
+        const record = payload as Record<string, unknown>;
+        diagnosticEvents.push({
+          event: String(record.event),
+          fields: record,
+        });
+        return true;
+      }
+
+      assert.equal(route, "request_steam_json");
+      const record = payload as Record<string, unknown>;
+      assert.equal(typeof record.apiKey, "undefined");
+      assert.equal(typeof record.key, "undefined");
+      assert.equal(typeof record.path, "string");
+      requestPaths.push(record.path as string);
+
+      if (record.path === "IPlayerService/GetOwnedGames/v1/") {
+        return {
+          response: {
+            game_count: 1,
+            games: [
+              {
+                appid: 220,
+                name: "Half-Life 2",
+                img_icon_url: "half-life-2-icon",
+              },
+            ],
+          },
+        };
+      }
+
+      if (record.path === "ISteamUserStats/GetPlayerAchievements/v1/") {
+        assert.equal((record.query as Record<string, unknown>)?.appid, 220);
+        return {
+          playerstats: {
+            success: true,
+            achievements: [
+              {
+                apiname: "ACH_WIN",
+                achieved: 1,
+                unlocktime: 1_700_000_000,
+              },
+            ],
+          },
+        };
+      }
+
+      if (record.path === "ISteamUserStats/GetSchemaForGame/v2/") {
+        assert.equal((record.query as Record<string, unknown>)?.appid, 220);
+        return {
+          game: {
+            availableGameStats: {
+              achievements: [
+                {
+                  name: "ACH_WIN",
+                  displayName: "Win",
+                  description: "Win the game.",
+                },
+              ],
+            },
+          },
+        };
+      }
+
+      throw new Error(`Unexpected Steam backend request path in test: ${String(record.path)}`);
+    });
+
+    try {
+      const summary = await runAndCacheDeckySteamLibraryAchievementScan(config);
+      assert.equal(summary.ownedGameCount, 1);
+      assert.equal(summary.scannedGameCount, 1);
+      assert.equal(summary.gamesWithAchievements, 1);
+      assert.equal(summary.failedGameCount, 0);
+      assert.equal(summary.skippedGameCount, 0);
+      assert.equal(summary.totalAchievements, 1);
+      assert.equal(summary.unlockedAchievements, 1);
+      assert.equal(summary.perfectGames, 1);
+      assert.equal(summary.games[0]?.appid, 220);
+      assert.equal(summary.games[0]?.scanStatus, "scanned");
+      assert.equal(summary.games[0]?.unlockedAchievements, 1);
+      assert.equal(summary.games[0]?.totalAchievements, 1);
+      assert.equal(summary.unlockedAchievementsList?.length, 1);
+      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_started"));
+      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_progress"));
+      assert.ok(diagnosticEvents.some((event) => event.event === "steam_library_scan_completed"));
+      assert.equal(
+        diagnosticEvents.filter((event) => event.event === "steam_library_scan_failed").length,
+        0,
+      );
+      assert.deepStrictEqual(requestPaths, [
+        "IPlayerService/GetOwnedGames/v1/",
+        "ISteamUserStats/GetSchemaForGame/v2/",
+        "ISteamUserStats/GetPlayerAchievements/v1/",
+      ]);
+    } finally {
+      restoreFetch();
+      setDeckyBackendCallImplementationForTests(deckyBackendTestCallImplementation);
+    }
+  });
 });

@@ -16,19 +16,6 @@ import {
   SteamHuntersRequestError,
   type SteamHuntersClient,
 } from "../src/providers/steamhunters";
-import { buildDeckySteamHuntersGameViewModel } from "../src/platform/decky/decky-steam-hunters-view-model";
-import { getSteamFullscreenGameArtworkUrl } from "../src/platform/decky/decky-steam-game-artwork";
-import {
-  buildDeckySteamAchievementGroupSections,
-  getDeckySteamAchievementGroupArtworkUrl,
-  hasDeckySteamAchievementGroups,
-  sortDeckySteamAchievementGroupAchievements,
-} from "../src/platform/decky/decky-steam-achievement-groups-model";
-import {
-  formatSteamHuntersCompletionDuration,
-  formatSteamHuntersPercentage,
-  formatSteamHuntersPlayersUnlocked,
-} from "../src/platform/decky/decky-steam-hunters-presentation";
 
 function steamAchievement(achievementId: string, title = achievementId): NormalizedAchievement {
   return {
@@ -305,22 +292,6 @@ test("SteamHunters normalization accepts grouped achievement metadata", () => {
   assert.deepEqual(normalizeSteamHuntersAchievementGroups([]), []);
 });
 
-test("SteamHunters percentage presentation is concise", () => {
-  assert.equal(formatSteamHuntersPercentage(6.507072905331882), "6.5%");
-  assert.equal(formatSteamHuntersPercentage(12), "12%");
-});
-
-test("SteamHunters player ratio presents unlocked and qualified counts", () => {
-  assert.equal(formatSteamHuntersPlayersUnlocked(25, 200), "50 / 200");
-  assert.equal(formatSteamHuntersPlayersUnlocked(undefined, 200), "—");
-});
-
-test("SteamHunters completion durations render whole API minutes as hours and minutes", () => {
-  assert.equal(formatSteamHuntersCompletionDuration(5843), "97h 23m");
-  assert.equal(formatSteamHuntersCompletionDuration(1802), "30h 2m");
-  assert.equal(formatSteamHuntersCompletionDuration(42), "42m");
-});
-
 test("SteamHunters matching uses only exact stable API identifiers", () => {
   const steamAchievements = [steamAchievement("API_ONE", "Localized title"), steamAchievement("API_TWO", "Same title")];
   const matches = matchSteamAchievements(steamAchievements, [
@@ -441,62 +412,6 @@ test("SteamHunters fills only missing Steam achievement descriptions and provide
   assert.equal(composed.steamHunters?.achievementGroups[0]?.bannerUrl, "https://example.test/base.jpg");
 });
 
-test("Steam achievement groups retain base, DLC, update, and ungrouped achievements", () => {
-  const achievements = [
-    { ...steamAchievement("BASE_ONE"), isUnlocked: true },
-    steamAchievement("BASE_TWO"),
-    steamAchievement("DLC_ONE"),
-    steamAchievement("UPDATE_ONE"),
-    steamAchievement("UNGROUPED"),
-  ];
-  const sections = buildDeckySteamAchievementGroupSections({
-    achievements,
-    groups: [
-      { achievementApiNames: ["BASE_ONE", "BASE_TWO"] },
-      { achievementApiNames: ["DLC_ONE"], dlcAppId: 123, dlcAppName: "Creeping Winter", bannerUrl: "https://example.test/dlc.jpg" },
-      { achievementApiNames: ["UPDATE_ONE"], name: "Anniversary Update" },
-    ],
-  });
-
-  assert.deepEqual(sections.map((section) => ({
-    kind: section.kind,
-    title: section.title,
-    artworkAppId: section.artworkAppId,
-    achievementIds: section.achievements.map((achievement) => achievement.achievementId),
-  })), [
-    { kind: "base-game", title: "Base Game", artworkAppId: undefined, achievementIds: ["BASE_ONE", "BASE_TWO", "UNGROUPED"] },
-    { kind: "dlc", title: "Creeping Winter", artworkAppId: 123, achievementIds: ["DLC_ONE"] },
-    { kind: "update", title: "Anniversary Update", artworkAppId: undefined, achievementIds: ["UPDATE_ONE"] },
-  ]);
-  assert.equal(hasDeckySteamAchievementGroups(sections), true);
-  assert.equal(hasDeckySteamAchievementGroups(buildDeckySteamAchievementGroupSections({ achievements, groups: [] })), false);
-});
-
-test("Steam Update groups use the parent's banner when SteamHunters supplies no group art", () => {
-  const parentBanner = getSteamFullscreenGameArtworkUrl({ appid: 1672970 });
-  assert.equal(parentBanner, "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1672970/header.jpg");
-  assert.equal(getDeckySteamAchievementGroupArtworkUrl({ kind: "update" }, parentBanner), parentBanner);
-  assert.equal(getDeckySteamAchievementGroupArtworkUrl({ kind: "update", bannerUrl: "https://example.test/update.jpg" }, parentBanner), "https://example.test/update.jpg");
-  assert.equal(getDeckySteamAchievementGroupArtworkUrl({ kind: "dlc", artworkAppId: 1672984 }, parentBanner), "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1672984/header.jpg");
-  assert.equal(getDeckySteamAchievementGroupArtworkUrl({ kind: "dlc", artworkAppId: 1672984, bannerUrl: "https://example.test/dlc.jpg" }, parentBanner), "https://example.test/dlc.jpg");
-  assert.equal(getDeckySteamAchievementGroupArtworkUrl({ kind: "dlc" }, parentBanner), undefined);
-});
-
-test("Steam achievement group lists put the newest unlocked achievements first", () => {
-  const achievements = [
-    { ...steamAchievement("LOCKED_ONE"), isUnlocked: false },
-    { ...steamAchievement("UNLOCKED_OLD"), isUnlocked: true, unlockedAt: 100 },
-    { ...steamAchievement("UNLOCKED_NEW"), isUnlocked: true, unlockedAt: 300 },
-    { ...steamAchievement("LOCKED_TWO"), isUnlocked: false },
-    { ...steamAchievement("UNLOCKED_UNKNOWN"), isUnlocked: true },
-  ];
-
-  assert.deepEqual(
-    sortDeckySteamAchievementGroupAchievements(achievements).map((achievement) => achievement.achievementId),
-    ["UNLOCKED_NEW", "UNLOCKED_OLD", "UNLOCKED_UNKNOWN", "LOCKED_ONE", "LOCKED_TWO"],
-  );
-});
-
 test("SteamHunters composition returns Steam data when enrichment exceeds its wait budget", async () => {
   const snapshot = steamGameDetailSnapshot();
   const service: SteamHuntersClient = {
@@ -511,93 +426,4 @@ test("SteamHunters composition returns Steam data when enrichment exceeds its wa
   });
 
   assert.equal(result, snapshot);
-});
-
-test("SteamHunters full-screen view model shows only complete-set points and health counts", () => {
-  const baseSnapshot = steamGameDetailSnapshot();
-  const snapshot: GameDetailSnapshot = {
-    ...baseSnapshot,
-    achievements: [{ ...baseSnapshot.achievements[0]!, isUnlocked: true }, baseSnapshot.achievements[1]!],
-  };
-  const composed = composeSteamGameDetailWithSteamHunters(snapshot, {
-    app: {
-      appId: 1672970,
-      achievementCount: 2,
-      points: 50,
-      hasPaidDlc: true,
-      unobtainableAchievementCount: 0,
-      playersPerfectedCount: 25,
-      playersBaseGameCompletedCount: 100,
-      playersQualifiedCount: 500,
-      medianCompletionTime: 5843,
-      fastestCompletionTime: 1802,
-      tags: [],
-    },
-    achievements: [
-      { apiName: "API_ONE", points: 20, localPercentage: 75, obtainability: "conditionally-obtainable" },
-      { apiName: "API_TWO", points: 30, localPercentage: 3, obtainability: "broken-but-obtainable" },
-    ],
-    groups: [],
-  });
-  const model = buildDeckySteamHuntersGameViewModel({
-    achievements: snapshot.achievements,
-    enrichment: composed.steamHunters,
-  });
-
-  assert.deepEqual(model?.progressPoints, { earned: 20, total: 50 });
-  assert.deepEqual(model?.completionHealth, {
-    hasPaidDlc: true,
-    unobtainableCount: 0,
-    conditionalCount: 1,
-    brokenButObtainableCount: 1,
-  });
-  assert.equal(model?.hasCommunityStats, true);
-  assert.deepEqual(model?.communitySummary, {
-    perfectedPercentage: 5,
-    startedPlayers: 500,
-    perfectedPlayers: 25,
-    beatenPlayers: 100,
-    medianCompletionMinutes: 5843,
-    fastestCompletionMinutes: 1802,
-    totalPlayers: 500,
-  });
-  assert.deepEqual(model?.rarityDistribution, {
-    common: 1,
-    uncommon: 0,
-    rare: 0,
-    veryRare: 1,
-    total: 2,
-  });
-  assert.equal(model?.achievementSetMismatch, undefined);
-  assert.deepEqual(buildDeckySteamHuntersGameViewModel({
-    achievements: snapshot.achievements,
-    enrichment: composed.steamHunters,
-    totalAchievementCount: 3,
-  })?.achievementSetMismatch, { steamCount: 3, steamHuntersCount: 2 });
-
-  const partial = composeSteamGameDetailWithSteamHunters(snapshot, {
-    app: { appId: 1672970, achievementCount: 2, points: 50, tags: [] },
-    achievements: [{ apiName: "API_ONE", points: 20, obtainability: "unobtainable" }],
-    groups: [],
-  });
-  const partialModel = buildDeckySteamHuntersGameViewModel({
-    achievements: snapshot.achievements,
-    enrichment: partial.steamHunters,
-  });
-  assert.equal(partialModel?.progressPoints, undefined);
-  assert.equal(partialModel?.completionHealth.conditionalCount, undefined);
-  assert.equal(partialModel?.rarityDistribution, undefined);
-
-  const completedOnly = composeSteamGameDetailWithSteamHunters(snapshot, {
-    app: { appId: 1672970, playersCompletedCount: 12, tags: [] },
-    achievements: [],
-    groups: [],
-  });
-  assert.equal(
-    buildDeckySteamHuntersGameViewModel({
-      achievements: snapshot.achievements,
-      enrichment: completedOnly.steamHunters,
-    })?.hasCommunityStats,
-    false,
-  );
 });

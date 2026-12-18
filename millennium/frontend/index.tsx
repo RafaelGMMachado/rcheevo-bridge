@@ -12,7 +12,6 @@ import {
 } from "@platform/decky/decky-native-retroachievements-projection";
 import {
   ensureDeckyGamePageAchievementRoutePatchRegistered,
-  overrideDeckyGamePageAchievementBadgeActivation,
 } from "@platform/decky/decky-game-page-achievement-bubble";
 import {
   deckyGamePageAchievementBadgeShowsLoadedGames,
@@ -216,8 +215,6 @@ export default definePlugin(() => {
   setDeckyNativeRetroAchievementsProjectionPublishedListener(loadDeferredDeckyRetroAchievementsCommunityStats);
   setDeckyGamePageAchievementBadgeShowsLoadedGames(readBadgeShowsLoadedGames());
   setDeckyGamePageAchievementBadgeUnavailableLabels((reason) => UNAVAILABLE_BADGE_LABELS[reason]);
-  // The badge's default action opens Decky's full-screen views, which this build does not register.
-  overrideDeckyGamePageAchievementBadgeActivation(() => undefined);
 
   const removeNativeSteamAchievements = registerSafely("native achievements", ensureDeckyNativeSteamAchievementsRegistered);
   const removeGamePageBadge = registerSafely("game page badge", ensureDeckyGamePageAchievementRoutePatchRegistered);
@@ -243,7 +240,6 @@ export default definePlugin(() => {
       deferDeckyRetroAchievementsCommunityStats(undefined);
       setDeckyNativeRetroAchievementsProjectionPublishedListener(undefined);
       setDeckyGamePageAchievementBadgeUnavailableLabels(undefined);
-      overrideDeckyGamePageAchievementBadgeActivation(undefined);
     },
   };
 });

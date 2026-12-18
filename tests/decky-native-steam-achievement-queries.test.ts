@@ -61,6 +61,12 @@ test("Steam achievement queries for shortcuts are answered from the RA model", (
       [2, "ra:2", "https://media.retroachievements.org/Badge/222.png", "https://media.retroachievements.org/Badge/222_lock.png"],
     ]);
 
+    // The December 2026 client asks for the same schema under "schema_v2".
+    const schemaV2Options = options(["achievements", 3089281141, "schema_v2"]);
+    assert.equal(schemaV2Options.staleTime, Infinity);
+    assert.deepEqual(await schemaV2Options.queryFn(), schema);
+    assert.equal(options(["achievements", 570, "schema_v2"]).queryFn, steamQueryFn);
+
     const percentages = await options(["achievements", 3089281141, "globalpercentages"]).queryFn();
     assert.deepEqual(percentages, { percentages: { 1: 42, 2: 5 } });
 
@@ -78,6 +84,7 @@ test("Steam achievement queries for shortcuts are answered from the RA model", (
     await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal(invalidations.length, 1);
     assert.equal(invalidations[0].predicate({ queryKey: ["achievements", 3089281141, "schema"] }), true);
+    assert.equal(invalidations[0].predicate({ queryKey: ["achievements", 3089281141, "schema_v2"] }), true);
     assert.equal(invalidations[0].predicate({ queryKey: ["achievements", 570, "schema"] }), false);
 
     bridge.remove();

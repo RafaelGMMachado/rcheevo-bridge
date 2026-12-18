@@ -1,12 +1,14 @@
 // Steam's game page (since the November 2026 client) reads achievements through React Query:
-// ["achievements", appid, "schema"], [..., "globalpercentages"] and [..., "user_achievements",
+// ["achievements", appid, "schema"] (renamed "schema_v2" in the December 2026 client, same data),
+// [..., "globalpercentages"] and [..., "user_achievements",
 // steamid]. Their fetchers call Steam's achievement service, which knows nothing about non-Steam
 // shortcuts, so for a shortcut the queries are answered from the RetroAchievements model instead.
 import { afterPatch, findAllModules, type Patch } from "@decky/ui";
 import { lockedBadgeImageUrl, type NativeSteamAchievement, type NativeSteamAchievements } from "./decky-native-steam-achievement-conversion";
 
 const BASE_GROUP_ID = 0;
-const ACHIEVEMENT_QUERY_KINDS = new Set(["schema", "globalpercentages", "user_achievements"]);
+const SCHEMA_QUERY_KINDS = new Set(["schema", "schema_v2"]);
+const ACHIEVEMENT_QUERY_KINDS = new Set([...SCHEMA_QUERY_KINDS, "globalpercentages", "user_achievements"]);
 
 interface SteamQuery {
   readonly queryKey?: readonly unknown[];
@@ -151,7 +153,7 @@ export function createNativeSteamAchievementQueryBridge(options: {
 
   function answer(query: { appId: number; kind: string; steamId: string }): unknown {
     const model = options.getModel(query.appId);
-    if (query.kind === "schema") return schemaData(query.appId, model);
+    if (SCHEMA_QUERY_KINDS.has(query.kind)) return schemaData(query.appId, model);
     if (query.kind === "globalpercentages") return percentagesData(model);
     return userAchievementsData(query.appId, query.steamId, model);
   }

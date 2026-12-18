@@ -1,7 +1,16 @@
 // Millennium entry point. Wires RetroAchievements into Steam's native achievement views and the
 // game page badge for non-Steam shortcuts; everything else stays Decky-only for now.
 import { useEffect, useState } from "react";
-import { ButtonItem, definePlugin, Field, PanelSection, PanelSectionRow, TextField, ToggleField } from "@steambrew/client";
+import { ButtonItem, definePlugin, DropdownItem, Field, PanelSection, PanelSectionRow, TextField, ToggleField } from "@steambrew/client";
+import {
+  getLanguageNativeName,
+  isSupportedLanguage,
+  LANGUAGE_PREFERENCE_OPTIONS,
+  type LanguagePreference,
+  type TranslationKey,
+} from "@core/i18n";
+import { getDeckyTranslator, useDeckySystemLanguage, useDeckyTranslation } from "@platform/decky/decky-i18n";
+import { readDeckySettings, saveDeckySettings, useDeckySettings } from "@platform/decky/decky-settings";
 import {
   ensureDeckyNativeSteamAchievementsRegistered,
   refreshDeckyNativeSteamAchievementsPage,
@@ -33,14 +42,37 @@ function readBadgeShowsLoadedGames(): boolean {
   return readDeckyStorageText(BADGE_SHOWS_LOADED_GAMES_STORAGE_KEY) === "true";
 }
 
+function LanguageSettings(): JSX.Element {
+  const t = useDeckyTranslation();
+  const { language } = useDeckySettings();
+  const systemLanguage = useDeckySystemLanguage();
+  const label = (preference: LanguagePreference): string => preference === "system"
+    ? t("settings.language.system", { language: getLanguageNativeName(systemLanguage) })
+    : isSupportedLanguage(preference) ? getLanguageNativeName(preference) : preference;
+  return (
+    <PanelSection title={t("panel.general")}>
+      <PanelSectionRow>
+        <DropdownItem
+          label={t("settings.language.label")}
+          description={t("settings.language.description")}
+          rgOptions={LANGUAGE_PREFERENCE_OPTIONS.map((option) => ({ data: option, label: label(option) }))}
+          selectedOption={language}
+          onChange={(option) => { void saveDeckySettings({ ...readDeckySettings(), language: option.data as LanguagePreference }); }}
+        />
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
 function BadgeSettings(): JSX.Element {
+  const t = useDeckyTranslation();
   const [showsLoadedGames, setShowsLoadedGames] = useState(deckyGamePageAchievementBadgeShowsLoadedGames());
   return (
-    <PanelSection title="Selo na página do jogo">
+    <PanelSection title={t("panel.badge.title")}>
       <PanelSectionRow>
         <ToggleField
-          label="Mostrar selo em jogos já carregados"
-          description="Quando desligado, o selo aparece só enquanto carrega e em jogos sem conquistas. Vale ao abrir a próxima página."
+          label={t("panel.badge.showLoaded")}
+          description={t("panel.badge.showLoadedDescription")}
           checked={showsLoadedGames}
           onChange={(value: boolean) => {
             writeDeckyStorageText(BADGE_SHOWS_LOADED_GAMES_STORAGE_KEY, String(value));
@@ -69,22 +101,32 @@ import {
 
 // Badge text for shortcuts without RetroAchievements, by summary reason code. Codes not listed
 // (network or credential problems) keep the badge hidden rather than claim the game has none.
-const NOT_RECOGNIZED: DeckyGamePageAchievementBadgeUnavailableLabel = { title: "ROM", detail: "Não identificada" };
-const UNAVAILABLE_BADGE_LABELS: Readonly<Record<string, DeckyGamePageAchievementBadgeUnavailableLabel>> = {
-  "hash-not-in-ra-catalogue": { title: "SEM SUPORTE", detail: "Jogo fora do RA" },
-  [RA_GAME_WITHOUT_ACHIEVEMENTS_REASON]: { title: "NO RA", detail: "Sem conquistas" },
-  "ra-platform-unsupported": { title: "SEM SUPORTE", detail: "Console fora do RA" },
-  "console-id-unavailable": { title: "SEM SUPORTE", detail: "Console fora do RA" },
-  "rom-path-unavailable": { title: "ROM", detail: "Não encontrada" },
-  "rom-file-unreadable": { title: "ROM", detail: "Não encontrada" },
-  "rom-unreadable": { title: "ROM", detail: "Não encontrada" },
-  "archive-unsupported-on-windows": { title: "ROM", detail: "ZIP não suportado" },
+type UnavailableBadgeKeys = { readonly title: TranslationKey; readonly detail: TranslationKey };
+const NOT_RECOGNIZED: UnavailableBadgeKeys = { title: "badge.rom", detail: "badge.romNotRecognized" };
+const ROM_NOT_FOUND: UnavailableBadgeKeys = { title: "badge.rom", detail: "badge.romNotFound" };
+const CONSOLE_NOT_ON_RA: UnavailableBadgeKeys = { title: "badge.unsupported", detail: "badge.consoleNotOnRa" };
+const UNAVAILABLE_BADGE_LABELS: Readonly<Record<string, UnavailableBadgeKeys>> = {
+  "hash-not-in-ra-catalogue": { title: "badge.unsupported", detail: "badge.gameNotOnRa" },
+  [RA_GAME_WITHOUT_ACHIEVEMENTS_REASON]: { title: "badge.noRa", detail: "badge.noAchievements" },
+  "ra-platform-unsupported": CONSOLE_NOT_ON_RA,
+  "console-id-unavailable": CONSOLE_NOT_ON_RA,
+  "rom-path-unavailable": ROM_NOT_FOUND,
+  "rom-file-unreadable": ROM_NOT_FOUND,
+  "rom-unreadable": ROM_NOT_FOUND,
+  "archive-unsupported-on-windows": { title: "badge.rom", detail: "badge.zipUnsupported" },
   "ambiguous-hash-match": NOT_RECOGNIZED,
   "ambiguous-rom-hash-candidates": NOT_RECOGNIZED,
   "too-many-game-path-candidates": NOT_RECOGNIZED,
   "invalid-file": NOT_RECOGNIZED,
   "unsupported-console": NOT_RECOGNIZED,
 };
+
+function resolveUnavailableBadgeLabel(reason: string): DeckyGamePageAchievementBadgeUnavailableLabel | undefined {
+  const keys = UNAVAILABLE_BADGE_LABELS[reason];
+  if (keys === undefined) return undefined;
+  const t = getDeckyTranslator();
+  return { title: t(keys.title), detail: t(keys.detail) };
+}
 
 // Identifies every shortcut's RetroAchievements game in the background, well after Steam has
 // settled, so the first visit to a game page does not wait for the console catalogue.
@@ -107,6 +149,7 @@ async function prewarmShortcutMappings(isCancelled: () => boolean): Promise<void
 }
 
 function RetroAchievementsSettings(): JSX.Element {
+  const t = useDeckyTranslation();
   const config = useDeckyProviderConfig(RETROACHIEVEMENTS_PROVIDER_ID);
   const [username, setUsername] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -138,7 +181,7 @@ function RetroAchievementsSettings(): JSX.Element {
       await clearDeckyRetroAchievementsAccountState();
       setUsername("");
       setApiKey("");
-      setMessage("RetroAchievements account removed.");
+      setMessage(t("panel.ra.removed"));
     } finally {
       setBusy(false);
     }
@@ -147,28 +190,28 @@ function RetroAchievementsSettings(): JSX.Element {
   return (
     <PanelSection title="RetroAchievements">
       <PanelSectionRow>
-        <Field label="Status">
-          {config?.hasApiKey === true ? `Connected as ${config.username}` : "Not connected"}
+        <Field label={t("panel.ra.status")}>
+          {config?.hasApiKey === true ? t("panel.ra.connectedAs", { username: config.username }) : t("panel.ra.notConnected")}
         </Field>
       </PanelSectionRow>
       <PanelSectionRow>
-        <TextField label="Username" value={username} onChange={(event) => setUsername(event.currentTarget.value)} />
+        <TextField label={t("panel.ra.username")} value={username} onChange={(event) => setUsername(event.currentTarget.value)} />
       </PanelSectionRow>
       <PanelSectionRow>
         <TextField
-          label="Web API key"
-          description="retroachievements.org → Settings → Keys"
+          label={t("panel.ra.apiKey")}
+          description={t("panel.ra.apiKeyHint")}
           bIsPassword
           value={apiKey}
           onChange={(event) => setApiKey(event.currentTarget.value)}
         />
       </PanelSectionRow>
       <PanelSectionRow>
-        <ButtonItem layout="below" disabled={busy} onClick={() => void save()}>Save</ButtonItem>
+        <ButtonItem layout="below" disabled={busy} onClick={() => void save()}>{t("panel.ra.save")}</ButtonItem>
       </PanelSectionRow>
       {config?.hasApiKey === true && (
         <PanelSectionRow>
-          <ButtonItem layout="below" disabled={busy} onClick={() => void disconnect()}>Disconnect</ButtonItem>
+          <ButtonItem layout="below" disabled={busy} onClick={() => void disconnect()}>{t("panel.ra.disconnect")}</ButtonItem>
         </PanelSectionRow>
       )}
       {message !== undefined && (
@@ -214,7 +257,7 @@ export default definePlugin(() => {
   });
   setDeckyNativeRetroAchievementsProjectionPublishedListener(loadDeferredDeckyRetroAchievementsCommunityStats);
   setDeckyGamePageAchievementBadgeShowsLoadedGames(readBadgeShowsLoadedGames());
-  setDeckyGamePageAchievementBadgeUnavailableLabels((reason) => UNAVAILABLE_BADGE_LABELS[reason]);
+  setDeckyGamePageAchievementBadgeUnavailableLabels(resolveUnavailableBadgeLabel);
 
   const removeNativeSteamAchievements = registerSafely("native achievements", ensureDeckyNativeSteamAchievementsRegistered);
   const removeGamePageBadge = registerSafely("game page badge", ensureDeckyGamePageAchievementRoutePatchRegistered);
@@ -228,6 +271,7 @@ export default definePlugin(() => {
     icon: <TrophyIcon />,
     content: (
       <>
+        <LanguageSettings />
         <RetroAchievementsSettings />
         <BadgeSettings />
       </>

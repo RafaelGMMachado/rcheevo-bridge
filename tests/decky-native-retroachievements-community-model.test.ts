@@ -140,6 +140,6 @@ test("Latest Masters paints one clipped highlight from native GamepadUI focus", 
   assert.match(source, /focusLatestMaster\(event, index \+ 1\)/u);
   assert.match(source, /takeDeckySteamGamepadFocus/u);
   assert.doesNotMatch(source, /<Section\s+label="Playtime Stats"/u);
-  assert.match(source, /<div style=\{\{ color: palette\.text, fontSize: 18, fontWeight: 650, whiteSpace: "nowrap" \}\}>Playtime Stats<\/div>/u);
+  assert.match(source, /<div style=\{\{ color: palette\.text, fontSize: 18, fontWeight: 650, whiteSpace: "nowrap" \}\}>\{t\("community\.playtimeStats"\)\}<\/div>/u);
   assert.match(source, /paddingTop: 12/u);
 });

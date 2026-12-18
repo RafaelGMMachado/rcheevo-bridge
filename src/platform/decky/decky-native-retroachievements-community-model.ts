@@ -1,5 +1,6 @@
 import type { GameCommunityMaster, GameCommunityStats, NormalizedAchievement } from "@core/domain";
 import type { RetroAchievementsAchievementMode } from "@core/settings";
+import { getDeckyTranslator } from "./decky-i18n";
 
 export type NativeRetroAchievementsCommunityMilestone = "unlocked" | "beaten" | "completed" | "mastered";
 
@@ -58,6 +59,7 @@ export function buildNativeRetroAchievementsCommunityModel(args: {
   const stats = args.stats;
   if (stats === undefined) return undefined;
 
+  const t = getDeckyTranslator();
   const hardcore = args.mode !== "softcore";
   const totalPlayers = finiteNonNegative(stats.totalPlayers);
   const beatPlayers = finiteNonNegative(hardcore ? stats.beatenHardcoreSamples : stats.beatenSamples);
@@ -67,14 +69,14 @@ export function buildNativeRetroAchievementsCommunityModel(args: {
   const rows: NativeRetroAchievementsCommunityRow[] = [];
 
   if (totalPlayers !== undefined) {
-    rows.push({ id: "unlocked", label: "Unlocked an achievement", playerCount: totalPlayers });
+    rows.push({ id: "unlocked", label: t("community.unlockedAchievement"), playerCount: totalPlayers });
   }
 
   const beatMedian = finitePositive(hardcore ? stats.medianBeatSeconds : stats.medianBeatSoftcoreSeconds);
   if (beatPlayers !== undefined || beatMedian !== undefined) {
     rows.push({
       id: "beaten",
-      label: "Beat the game",
+      label: t("community.beatGame"),
       ...(beatPlayers !== undefined ? { playerCount: beatPlayers } : {}),
       ...(playerPercent(beatPlayers, totalPlayers) !== undefined
         ? { playerPercent: playerPercent(beatPlayers, totalPlayers)! }
@@ -90,7 +92,7 @@ export function buildNativeRetroAchievementsCommunityModel(args: {
       : undefined;
     rows.push({
       id: hardcore ? "mastered" : "completed",
-      label: hardcore ? "Mastered" : "Completed",
+      label: t(hardcore ? "community.mastered" : "community.completed"),
       ...(finalPlayers !== undefined ? { playerCount: finalPlayers } : {}),
       ...(authoritativeMasteryPercent !== undefined
         ? { playerPercent: Math.min(100, authoritativeMasteryPercent) }

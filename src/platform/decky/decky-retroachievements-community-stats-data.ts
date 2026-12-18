@@ -1,6 +1,7 @@
 import type { GameCommunityStats, GameDetailSnapshot } from "@core/domain";
 import { countDeckyCommunityRarityBands, type DeckyCommunityRarityDistribution } from "./decky-community-rarity";
 import { parseMetricNumber } from "./decky-achievement-detail-helpers";
+import { getDeckyTranslator } from "./decky-i18n";
 
 export type RetroAchievementsCommunityInsight =
   | { readonly kind: "metric"; readonly label: string; readonly value: string }
@@ -90,15 +91,16 @@ export function formatRetroAchievementsCommunityDuration(seconds: number | undef
     return undefined;
   }
 
+  const t = getDeckyTranslator();
   const minutes = Math.round(seconds / 60);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
   const remainingMinutes = minutes % 60;
   if (days > 0) {
-    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    return hours > 0 ? t("duration.daysHours", { days, hours }) : t("duration.days", { days });
   }
   if (hours > 0) {
-    return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
+    return remainingMinutes > 0 ? t("duration.hoursMinutes", { hours, minutes: remainingMinutes }) : t("duration.hours", { hours });
   }
-  return `${Math.max(1, remainingMinutes)}m`;
+  return t("duration.minutes", { minutes: Math.max(1, remainingMinutes) });
 }

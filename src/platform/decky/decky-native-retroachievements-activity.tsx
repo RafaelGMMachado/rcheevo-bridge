@@ -5,6 +5,8 @@ import {
   type NativeRetroAchievementsActivityItem,
 } from "./decky-native-retroachievements-activity-model";
 import { buildDeckyNativeSteamAchievementsRoute } from "./decky-game-page-achievement-route";
+import { interpolateNodes, useDeckyTranslation } from "./decky-i18n";
+import type { Translate } from "@core/i18n";
 
 const MAX_EVENT_ACHIEVEMENTS = 7;
 const visibleDaysByApp = new Map<number, number>();
@@ -45,10 +47,12 @@ const tileStyle: CSSProperties = {
   margin: 6,
 };
 
-function unlockLabel(item: NativeRetroAchievementsActivityItem): string {
+function unlockLabel(item: NativeRetroAchievementsActivityItem, t: Translate): string {
   const mode = item.achievement.unlockMode;
-  return "Unlocked " + new Date(item.unlockedAt).toLocaleString()
-    + (mode === "hardcore" ? " · Hardcore" : mode === "softcore" ? " · Softcore" : "");
+  const time = new Date(item.unlockedAt).toLocaleString();
+  return mode === "hardcore" || mode === "softcore"
+    ? t("activity.unlockedWithMode", { time, mode: t(mode === "hardcore" ? "mode.hardcore" : "mode.softcore") })
+    : t("activity.unlocked", { time });
 }
 
 function ActivityAchievement({
@@ -58,9 +62,10 @@ function ActivityAchievement({
   readonly appId: number;
   readonly styles: NativeSteamActivityStyles | undefined;
 }): JSX.Element {
+  const t = useDeckyTranslation();
   const [focused, setFocused] = useState(false);
   const open = (): void => Navigation.Navigate(buildDeckyNativeSteamAchievementsRoute(appId));
-  const details = unlockLabel(item);
+  const details = unlockLabel(item, t);
   const onFocused = (element: HTMLElement): void => {
     setFocused(true);
     element.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -69,9 +74,9 @@ function ActivityAchievement({
     <Focusable
       className={[styles?.PrimaryAchievement, styles?.Achieved, styles?.Featured].filter(Boolean).join(" ")}
       role="link"
-      aria-label={item.achievement.title + ", " + details + ". View achievements"}
+      aria-label={t("activity.itemAria", { title: item.achievement.title, details })}
       title={details}
-      onOKActionDescription="View Achievements"
+      onOKActionDescription={t("activity.viewAchievements")}
       onActivate={open}
       onClick={open}
       onFocus={(event) => onFocused(event.currentTarget)}
@@ -108,14 +113,15 @@ function ActivityRemainder({ appId, count, styles }: {
   readonly count: number;
   readonly styles: NativeSteamActivityStyles | undefined;
 }): JSX.Element {
+  const t = useDeckyTranslation();
   const [focused, setFocused] = useState(false);
   const open = (): void => Navigation.Navigate(buildDeckyNativeSteamAchievementsRoute(appId));
   return (
     <Focusable
       className={styles?.AchievementRemainder}
       role="link"
-      aria-label={String(count) + " more achievements. View achievements"}
-      onOKActionDescription="View Achievements"
+      aria-label={t("activity.moreAria", { count })}
+      onOKActionDescription={t("activity.viewAchievements")}
       onActivate={open}
       onClick={open}
       onFocus={() => setFocused(true)}
@@ -129,7 +135,7 @@ function ActivityRemainder({ appId, count, styles }: {
         justifyContent: "center",
       }}
     >
-      +{count} more achievements
+      {t("activity.more", { count })}
     </Focusable>
   );
 }
@@ -142,6 +148,7 @@ function ActivityDay({ dayKey, items, appId, actorName, actorAvatarUrl, styles }
   readonly actorAvatarUrl: string | undefined;
   readonly styles: NativeSteamActivityStyles | undefined;
 }): JSX.Element {
+  const t = useDeckyTranslation();
   const shown = items.slice(0, MAX_EVENT_ACHIEVEMENTS);
   const hiddenCount = items.length - shown.length;
   const date = new Date(items[0]!.unlockedAt).toLocaleDateString(undefined, { month: "long", day: "numeric" });
@@ -161,7 +168,7 @@ function ActivityDay({ dayKey, items, appId, actorName, actorAvatarUrl, styles }
             </div>
           ) : null}
           <span className={styles?.SpanEvent} style={{ color: "#8f939c", fontSize: 14, lineHeight: "16px", margin: "0 8px" }}>
-            {actorName ? <><span className={styles?.ActorName} style={{ color: "#a9d4e9" }}>{actorName}</span> achieved</> : "Achievements unlocked"}
+            {actorName ? interpolateNodes(t("activity.actorAchieved"), { actor: <span className={styles?.ActorName} style={{ color: "#a9d4e9" }}>{actorName}</span> }) : t("activity.achievementsUnlocked")}
           </span>
         </div>
         <div className={styles?.EventBody} style={{ background: "rgba(172,178,201,.1411764706)", boxShadow: "inset 0 7px 10px rgba(0,0,0,.15)", minWidth: 0 }}>

@@ -1,4 +1,5 @@
 import type { GamePageAchievementSummary } from "./decky-game-page-achievement-summary";
+import { getDeckyTranslator } from "./decky-i18n";
 
 export type DeckyGamePageAchievementBadgeVariant =
   | "perfected"
@@ -15,7 +16,7 @@ export interface DeckyGamePageAchievementBadgePresentation {
   readonly ariaLabel: string;
   readonly provider?: DeckyGamePageAchievementBadgeProvider;
   readonly variant: DeckyGamePageAchievementBadgeVariant;
-  /** Fixed English labels, or a platform-provided title for the unavailable variant. */
+  /** Translated status labels, or a platform-provided title for the unavailable variant. */
   readonly statusLabel: string;
   readonly countLabel: string;
   readonly progress: number;
@@ -63,12 +64,13 @@ function clampProgress(value: number): number {
 export function resolveDeckyGamePageAchievementBadgePresentation(
   summary: GamePageAchievementSummary | undefined,
 ): DeckyGamePageAchievementBadgePresentation | undefined {
+  const t = getDeckyTranslator();
   if (summary === undefined || summary.status === "loading") {
     return {
-      ariaLabel: "Achievement Companion, please wait",
+      ariaLabel: t("badge.ariaLoading"),
       ...(summary?.provider !== undefined ? { provider: summary.provider } : {}),
       variant: "loading",
-      statusLabel: "PLEASE WAIT...",
+      statusLabel: t("badge.pleaseWait"),
       countLabel: "-- / --",
       progress: 0.18,
     };
@@ -78,7 +80,7 @@ export function resolveDeckyGamePageAchievementBadgePresentation(
     const label = resolveDeckyGamePageAchievementBadgeUnavailableLabel(summary.reason);
     if (label === undefined) return undefined;
     return {
-      ariaLabel: `Achievement Companion, ${label.title}, ${label.detail}`,
+      ariaLabel: t("badge.ariaUnavailable", { title: label.title, detail: label.detail }),
       provider: "retroachievements",
       variant: "unavailable",
       statusLabel: label.title,
@@ -93,10 +95,10 @@ export function resolveDeckyGamePageAchievementBadgePresentation(
 
   if (summary.provider === "retroachievements" && summary.completionStatus === undefined) {
     return {
-      ariaLabel: "Achievement Companion, please wait",
+      ariaLabel: t("badge.ariaLoading"),
       provider: "retroachievements",
       variant: "loading",
-      statusLabel: "PLEASE WAIT...",
+      statusLabel: t("badge.pleaseWait"),
       countLabel: "-- / --",
       progress: 0.18,
     };
@@ -108,10 +110,10 @@ export function resolveDeckyGamePageAchievementBadgePresentation(
 
   if (provider === "steam" && summary.total > 0 && summary.earned >= summary.total) {
     return {
-      ariaLabel: `Open Achievement Companion details for app ${summary.appId}, perfected, ${countLabel}`,
+      ariaLabel: t("badge.ariaPerfected", { appId: summary.appId, count: countLabel }),
       provider,
       variant: "perfected",
-      statusLabel: "PERFECTED",
+      statusLabel: t("badge.perfected"),
       countLabel,
       progress: 1,
     };
@@ -119,10 +121,10 @@ export function resolveDeckyGamePageAchievementBadgePresentation(
 
   if (provider === "retroachievements" && summary.completionStatus === "mastered") {
     return {
-      ariaLabel: `Open Achievement Companion details for app ${summary.appId}, mastered, ${countLabel}`,
+      ariaLabel: t("badge.ariaMastered", { appId: summary.appId, count: countLabel }),
       provider,
       variant: "mastered",
-      statusLabel: "MASTERED",
+      statusLabel: t("badge.mastered"),
       countLabel,
       progress: 1,
     };
@@ -130,20 +132,20 @@ export function resolveDeckyGamePageAchievementBadgePresentation(
 
   if (provider === "retroachievements" && summary.completionStatus === "beaten") {
     return {
-      ariaLabel: `Open Achievement Companion details for app ${summary.appId}, beaten, ${countLabel}`,
+      ariaLabel: t("badge.ariaBeaten", { appId: summary.appId, count: countLabel }),
       provider,
       variant: "beaten",
-      statusLabel: "BEATEN",
+      statusLabel: t("badge.beaten"),
       countLabel,
       progress,
     };
   }
 
   return {
-    ariaLabel: `Open Achievement Companion details for app ${summary.appId}, in progress, ${countLabel}`,
+    ariaLabel: t("badge.ariaInProgress", { appId: summary.appId, count: countLabel }),
     provider,
     variant: "in-progress",
-    statusLabel: "IN PROGRESS",
+    statusLabel: t("badge.inProgress"),
     countLabel,
     progress,
   };

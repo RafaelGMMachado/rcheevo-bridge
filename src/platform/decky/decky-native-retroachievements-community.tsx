@@ -6,6 +6,8 @@ import type { NativeRetroAchievementsCommunityModels, NativeRetroAchievementsCom
 import { formatRetroAchievementsCommunityDuration } from "./decky-retroachievements-community-stats-data";
 import { takeDeckySteamGamepadFocus } from "./decky-steam-gamepad-focus";
 import { playDeckySteamNavigationSound } from "./decky-steam-navigation-sound";
+import { useDeckyTranslation } from "./decky-i18n";
+import type { Translate } from "@core/i18n";
 
 export interface NativeSteamCommunitySectionPrimitives {
   readonly Section: ElementType<{
@@ -145,11 +147,12 @@ function LatestMasterRow({ master, index, elementRef, onGamepadDirection }: {
   readonly elementRef?: Ref<HTMLDivElement>;
   readonly onGamepadDirection: (event: GamepadEvent) => void;
 }): JSX.Element {
+  const t = useDeckyTranslation();
   const [avatarFailed, setAvatarFailed] = useState(false);
   return (
     <Focusable
       ref={elementRef}
-      aria-label={`${master.username}, mastery ${master.rank ?? index + 1}, ${formatMasteredDate(master.masteredAt)}`}
+      aria-label={t("community.masterAria", { username: master.username, rank: master.rank ?? index + 1, date: formatMasteredDate(master.masteredAt) })}
       onActivate={() => {}}
       onFocus={(event) => {
         revealLatestMasterRow(event.currentTarget);
@@ -208,13 +211,15 @@ function CommunityModeButton({
   readonly elementRef?: Ref<HTMLDivElement>;
   readonly onGamepadDirection?: (event: GamepadEvent) => void;
 }): JSX.Element {
+  const t = useDeckyTranslation();
+  const modeName = t(label === "Hardcore" ? "mode.hardcore" : "mode.casual");
   return (
     <Focusable
       ref={elementRef}
       className={COMMUNITY_MODE_BUTTON_CLASS}
       role="tab"
       aria-selected={selected}
-      aria-label={`${label} playtime stats`}
+      aria-label={t("community.modeStatsAria", { mode: modeName })}
       onActivate={onActivate}
       onClick={onActivate}
       {...(onGamepadDirection === undefined ? {} : { onGamepadDirection })}
@@ -235,15 +240,17 @@ function CommunityModeButton({
       data-achievement-companion-native-community-mode={label.toLowerCase()}
       data-achievement-companion-selected={selected ? "true" : "false"}
     >
-      {label}
+      {modeName}
     </Focusable>
   );
 }
 
-function playerCaption(row: NativeRetroAchievementsCommunityRow): string | undefined {
+function playerCaption(row: NativeRetroAchievementsCommunityRow, t: Translate): string | undefined {
   if (row.playerCount === undefined) return undefined;
-  const count = `${formatCount(row.playerCount)} players`;
-  return row.playerPercent === undefined ? count : `${count} (${formatPercent(row.playerPercent)})`;
+  const count = formatCount(row.playerCount);
+  return row.playerPercent === undefined
+    ? t("community.players", { count })
+    : t("community.playersWithPercent", { count, percent: formatPercent(row.playerPercent) });
 }
 
 export function DeckyNativeRetroAchievementsCommunity({
@@ -253,6 +260,7 @@ export function DeckyNativeRetroAchievementsCommunity({
   readonly models: NativeRetroAchievementsCommunityModels;
   readonly primitives: NativeSteamCommunitySectionPrimitives;
 }): JSX.Element {
+  const t = useDeckyTranslation();
   const [selectedMode, setSelectedMode] = useState<"casual" | "hardcore">(
     models.hardcore !== undefined ? "hardcore" : "casual",
   );
@@ -316,10 +324,10 @@ export function DeckyNativeRetroAchievementsCommunity({
         >
           {model !== undefined && <div style={{ minWidth: 0 }}>
             <div style={{ minHeight: 38, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div style={{ color: palette.text, fontSize: 18, fontWeight: 650, whiteSpace: "nowrap" }}>Playtime Stats</div>
+              <div style={{ color: palette.text, fontSize: 18, fontWeight: 650, whiteSpace: "nowrap" }}>{t("community.playtimeStats")}</div>
               <Focusable
                 role="tablist"
-                aria-label="Playtime Stats mode"
+                aria-label={t("community.modeAria")}
                 flow-children="left-right"
                 tabIndex={-1}
                 style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 4, minWidth: 0 }}
@@ -347,7 +355,7 @@ export function DeckyNativeRetroAchievementsCommunity({
             <div style={{ height: COMMUNITY_PANEL_BODY_HEIGHT, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: 8, background: palette.panel }}>
               <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column" }}>
               {model.rows.map((row, index) => {
-              const caption = playerCaption(row);
+              const caption = playerCaption(row, t);
               const duration = formatRetroAchievementsCommunityDuration(row.medianSeconds);
               return (
                 <div
@@ -374,7 +382,7 @@ export function DeckyNativeRetroAchievementsCommunity({
                   {duration !== undefined && (
                     <div style={{ minWidth: 120, textAlign: "right" }}>
                       <div style={{ color: palette.text, fontSize: 19, lineHeight: 1.1, fontWeight: 650 }}>{duration}</div>
-                      <div style={{ marginTop: 4, color: palette.muted, fontSize: 13 }}>median time</div>
+                      <div style={{ marginTop: 4, color: palette.muted, fontSize: 13 }}>{t("community.medianTime")}</div>
                     </div>
                   )}
                 </div>
@@ -383,20 +391,20 @@ export function DeckyNativeRetroAchievementsCommunity({
               </div>
             {model.achievementsAvailableSince !== undefined && (
               <div style={{ padding: "12px 16px", color: palette.muted, textAlign: "center", fontSize: 14, borderTop: `1px solid ${palette.rule}` }}>
-                Achievements available since {formatAvailabilityDate(model.achievementsAvailableSince)}
+                {t("community.achievementsSince", { date: formatAvailabilityDate(model.achievementsAvailableSince) })}
               </div>
             )}
             </div>
           </div>}
           {hasLatestMasters && <div style={{ minWidth: 0 }}>
             <div style={{ minHeight: 38, display: "flex", alignItems: "center", color: palette.text, fontSize: 18, fontWeight: 650 }}>
-              Latest Masters
+              {t("community.latestMasters")}
             </div>
             <div data-achievement-companion-native-community-masters-scroll="true" style={{ height: COMMUNITY_PANEL_BODY_HEIGHT, overflowY: "auto", overflowX: "hidden", borderRadius: 8, background: palette.panel, scrollbarWidth: "thin", scrollPaddingTop: 36 }}>
               <div data-achievement-companion-native-community-masters-header="true" style={{ position: "sticky", top: 0, zIndex: 1, minHeight: 30, display: "grid", gridTemplateColumns: "40px minmax(0, 1fr) 96px", alignItems: "center", gap: 8, padding: "4px 10px", color: palette.muted, background: "rgba(10, 14, 18, 0.96)", borderBottom: `1px solid ${palette.rule}`, boxSizing: "border-box", fontSize: 12, fontWeight: 650 }}>
                 <span style={{ textAlign: "right" }}>#</span>
-                <span>User</span>
-                <span style={{ textAlign: "right" }}>Mastered</span>
+                <span>{t("community.user")}</span>
+                <span style={{ textAlign: "right" }}>{t("community.mastered")}</span>
               </div>
               {visibleLatestMasters.map((master, index) => (
                 <LatestMasterRow

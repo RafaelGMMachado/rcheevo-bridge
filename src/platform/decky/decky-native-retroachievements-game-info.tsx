@@ -1,4 +1,5 @@
 import type { NativeRetroAchievementsProjection } from "./decky-native-retroachievements-projection";
+import { getDeckyTranslator } from "./decky-i18n";
 
 function formatReleaseDate(value: string, granularity: NativeRetroAchievementsProjection["releaseDateGranularity"]): string {
   const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?/u.exec(value.trim());
@@ -28,13 +29,14 @@ export function renderDeckyNativeRetroAchievementsGameInfo(
   projection: NativeRetroAchievementsProjection,
 ): void {
   const document = host.ownerDocument;
+  const t = getDeckyTranslator();
   const rows = [
-    ["System", projection.platformLabel],
-    ["Released", projection.releaseDate === undefined ? undefined : formatReleaseDate(projection.releaseDate, projection.releaseDateGranularity)],
-    ["Developer", projection.developer],
-    ["Publisher", projection.publisher],
-    ["Genre", projection.genre],
-    ["Achievements available since", projection.achievementsAvailableSince === undefined ? undefined : formatAvailabilityDate(projection.achievementsAvailableSince)],
+    [t("gameInfo.system"), projection.platformLabel],
+    [t("gameInfo.released"), projection.releaseDate === undefined ? undefined : formatReleaseDate(projection.releaseDate, projection.releaseDateGranularity)],
+    [t("gameInfo.developer"), projection.developer],
+    [t("gameInfo.publisher"), projection.publisher],
+    [t("gameInfo.genre"), projection.genre],
+    [t("gameInfo.achievementsSince"), projection.achievementsAvailableSince === undefined ? undefined : formatAvailabilityDate(projection.achievementsAvailableSince)],
   ].filter((row): row is [string, string] => row[1] !== undefined && row[1].trim().length > 0);
   const section = document.createElement("section");
   section.dataset["achievementCompanionNativeGameInfo"] = "true";
@@ -42,14 +44,14 @@ export function renderDeckyNativeRetroAchievementsGameInfo(
   if (projection.boxArtImageUrl !== undefined) {
     const image = document.createElement("img");
     image.src = projection.boxArtImageUrl;
-    image.alt = `${projection.title} original box art`;
+    image.alt = t("gameInfo.boxArtAlt", { title: projection.title });
     image.style.cssText = "width:188px;height:264px;flex-shrink:0;object-fit:contain;background:rgba(255,255,255,.035)";
     section.append(image);
   }
   const content = document.createElement("div");
   content.style.cssText = "min-width:0;flex:1";
   const eyebrow = document.createElement("div");
-  eyebrow.textContent = "RetroAchievements game info";
+  eyebrow.textContent = t("gameInfo.heading");
   eyebrow.style.cssText = "font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#8b929a;margin-bottom:8px";
   content.append(eyebrow);
   const title = document.createElement("div");

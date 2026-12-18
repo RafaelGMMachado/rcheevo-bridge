@@ -17,7 +17,7 @@ if (files.length === 0) {
 }
 
 console.log(`Discovered ${files.length} Node test files.`);
-const result = spawnSync(process.execPath, ["--import", "tsx", "--test", ...files], {
+const result = spawnSync(process.execPath, ["--import", "tsx", "--import", "./tests/support/english-locale.mjs", "--test", ...files], {
   cwd: rootDir,
   stdio: "inherit",
   shell: false,

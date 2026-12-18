@@ -1,4 +1,5 @@
 import { en, type TranslationKey } from "./locales/en";
+import { ptBR } from "./locales/pt-BR";
 
 export type { TranslationKey } from "./locales/en";
 
@@ -9,7 +10,7 @@ export type TranslationCatalog = Readonly<Partial<Record<TranslationKey, string>
  * Languages the UI ships, as BCP 47 tags. To add one, write `locales/<tag>.ts` as a
  * `TranslationCatalog`, then list it here and in `CATALOGS`.
  */
-export const SUPPORTED_LANGUAGES = ["en"] as const;
+export const SUPPORTED_LANGUAGES = ["en", "pt-BR"] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: SupportedLanguage = "en";
 
@@ -17,11 +18,12 @@ export const DEFAULT_LANGUAGE: SupportedLanguage = "en";
 export const LANGUAGE_PREFERENCE_OPTIONS = ["system", ...SUPPORTED_LANGUAGES] as const;
 export type LanguagePreference = (typeof LANGUAGE_PREFERENCE_OPTIONS)[number];
 
-const CATALOGS: Readonly<Record<SupportedLanguage, TranslationCatalog>> = { en };
+const CATALOGS: Readonly<Record<SupportedLanguage, TranslationCatalog>> = { en, "pt-BR": ptBR };
 
 /** Each language's name in that language, so a reader can find their own in the list. */
 const LANGUAGE_NATIVE_NAMES: Readonly<Record<SupportedLanguage, string>> = {
   en: "English",
+  "pt-BR": "Português (Brasil)",
 };
 
 export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
@@ -90,8 +92,8 @@ export function toLanguageTag(value: string): string | undefined {
 
 /**
  * Picks the first supported language among the system's candidates, most preferred first.
- * "pt-BR" matches "pt-BR" if shipped, otherwise "pt". Anything unknown or unsupported
- * falls back to English.
+ * A tag matches its exact language first, then any shipped language with the same base
+ * ("pt-PT" and "pt" get "pt-BR"). Anything unknown or unsupported falls back to English.
  */
 export function matchSupportedLanguage(candidates: readonly string[]): SupportedLanguage {
   for (const candidate of candidates) {
@@ -100,7 +102,7 @@ export function matchSupportedLanguage(candidates: readonly string[]): Supported
     const exact = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase() === tag.toLowerCase());
     if (exact !== undefined) return exact;
     const base = tag.split("-")[0]!.toLowerCase();
-    const byBase = SUPPORTED_LANGUAGES.find((language) => language.toLowerCase() === base);
+    const byBase = SUPPORTED_LANGUAGES.find((language) => language.split("-")[0]!.toLowerCase() === base);
     if (byBase !== undefined) return byBase;
   }
   return DEFAULT_LANGUAGE;

@@ -32,7 +32,7 @@ export const ptBR: Readonly<Record<TranslationKey, string>> = {
   "badge.ariaBeaten": "Abrir detalhes do Achievement Companion para o app {appId}, zerado, {count}",
   "badge.ariaInProgress": "Abrir detalhes do Achievement Companion para o app {appId}, em andamento, {count}",
   "badge.unsupported": "SEM SUPORTE",
-  "badge.noRa": "NO RA",
+  "badge.onRaNoAchievements": "NO RA",
   "badge.rom": "ROM",
   "badge.gameNotOnRa": "Jogo fora do RA",
   "badge.noAchievements": "Sem conquistas",

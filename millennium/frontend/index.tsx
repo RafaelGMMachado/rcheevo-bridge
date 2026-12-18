@@ -107,7 +107,7 @@ const ROM_NOT_FOUND: UnavailableBadgeKeys = { title: "badge.rom", detail: "badge
 const CONSOLE_NOT_ON_RA: UnavailableBadgeKeys = { title: "badge.unsupported", detail: "badge.consoleNotOnRa" };
 const UNAVAILABLE_BADGE_LABELS: Readonly<Record<string, UnavailableBadgeKeys>> = {
   "hash-not-in-ra-catalogue": { title: "badge.unsupported", detail: "badge.gameNotOnRa" },
-  [RA_GAME_WITHOUT_ACHIEVEMENTS_REASON]: { title: "badge.noRa", detail: "badge.noAchievements" },
+  [RA_GAME_WITHOUT_ACHIEVEMENTS_REASON]: { title: "badge.onRaNoAchievements", detail: "badge.noAchievements" },
   "ra-platform-unsupported": CONSOLE_NOT_ON_RA,
   "console-id-unavailable": CONSOLE_NOT_ON_RA,
   "rom-path-unavailable": ROM_NOT_FOUND,

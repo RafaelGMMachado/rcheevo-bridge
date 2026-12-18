@@ -33,7 +33,7 @@ export const en = {
   "badge.ariaBeaten": "Open Achievement Companion details for app {appId}, beaten, {count}",
   "badge.ariaInProgress": "Open Achievement Companion details for app {appId}, in progress, {count}",
   "badge.unsupported": "UNSUPPORTED",
-  "badge.noRa": "NO RA",
+  "badge.onRaNoAchievements": "ON RA",
   "badge.rom": "ROM",
   "badge.gameNotOnRa": "Game not on RA",
   "badge.noAchievements": "No achievements",

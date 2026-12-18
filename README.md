@@ -18,7 +18,7 @@ recognizes, the game's achievements, unlock history and community stats show up 
 > It is an independent project, not affiliated with RetroAchievements, Valve or Millennium.
 
 <p align="center">
-  <img src="docs/images/achievements.png" alt="Steam's native achievements view for a Dragon Ball Z: Budokai Tenkaichi 3 emulator shortcut, listing its RetroAchievements set at 153 of 153 unlocked with unlock dates and global unlock rates" width="100%">
+  <img src="docs/images/achievements.png" alt="Steam's native achievements page for a Dragon Ball Z: Budokai Tenkaichi 3 emulator shortcut, listing its RetroAchievements set at 153 of 153 unlocked, 92 rare, with unlock dates" width="100%">
 </p>
 
 ## Contents
@@ -63,29 +63,28 @@ recognizes, the game's achievements, unlock history and community stats show up 
 
 ## Screenshots
 
-### Game page
-
-The Achievements section of a shortcut's game page, in the desktop client and in Big Picture.
+### Game Page on Desktop
 
 <p align="center">
   <img src="docs/images/game-page-desktop.png" alt="Achievements section of a Dragon Ball Z: Budokai Tenkaichi 3 shortcut's game page in the Steam desktop client: all 153 of 153 achievements unlocked, the latest one, All Skill, No Issue, and a row of its other achievement icons" width="560">
 </p>
 
+### Game Page on Big Picture
+
 <p align="center">
   <img src="docs/images/game-page-big-picture.png" alt="The same Achievements section in Big Picture mode: 153 of 153 unlocked, the latest achievement with 2.4% of players having it, and a row of achievement icons" width="100%">
 </p>
 
-### Big Picture
-
-The game's full achievements page, and the achievements panel of the in-game menu (Steam
-button) while the game runs.
-
-<p align="center">
-  <img src="docs/images/achievements-big-picture.png" alt="Big Picture achievements page for Dragon Ball Z: Budokai Tenkaichi 3 with its box art, 153 of 153 achievements unlocked, 92 rare, and the list of unlocked achievements with their unlock dates" width="100%">
-</p>
+### Game Page on Game Menu
 
 <p align="center">
   <img src="docs/images/in-game-menu-big-picture.png" alt="Achievements panel of Big Picture's in-game menu while the game runs, listing unlocked achievements with their icons, descriptions and unlock dates" width="100%">
+</p>
+
+### Game's Achievements Page
+
+<p align="center">
+  <img src="docs/images/achievements.png" alt="Big Picture achievements page for Dragon Ball Z: Budokai Tenkaichi 3 with its box art, 153 of 153 achievements unlocked, 92 rare, and the list of unlocked achievements with their unlock dates" width="100%">
 </p>
 
 ## How it works

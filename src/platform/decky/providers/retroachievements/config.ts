@@ -20,6 +20,7 @@ import {
   validateAndSaveRetroAchievementsCredentials,
   type RetroAchievementsCredentialSaveResult,
 } from "./connection";
+import { getDeckyTranslator } from "../../decky-i18n";
 
 export type { RetroAchievementsProviderConfig } from "../../../../providers/retroachievements/config";
 export type StoredRetroAchievementsConfig = Readonly<{
@@ -77,7 +78,7 @@ export async function writeDeckyRetroAchievementsProviderConfig(
     });
     return {
       saved: savedConfig !== undefined,
-      userMessage: savedConfig !== undefined ? "Provider settings saved." : "Unable to save provider settings right now.",
+      userMessage: savedConfig !== undefined ? getDeckyTranslator()("account.providerSettingsSaved") : getDeckyTranslator()("account.providerSettingsSaveFailed"),
       connectionState: readRetroAchievementsConnectionState(),
     };
   }

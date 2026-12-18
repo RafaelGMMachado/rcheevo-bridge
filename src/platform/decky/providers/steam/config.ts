@@ -31,6 +31,7 @@ import {
   validateAndSaveSteamConfiguration,
   type SteamCredentialSaveResult,
 } from "./connection";
+import { getDeckyTranslator } from "../../decky-i18n";
 
 export type { SteamProviderConfig } from "../../../../providers/steam/config";
 export type { DeckyProviderConfigs };
@@ -363,7 +364,7 @@ export async function writeValidatedDeckySteamProviderConfig(
     });
     result = {
       saved: saved !== undefined,
-      userMessage: saved !== undefined ? "Provider settings saved." : "Unable to save provider settings right now.",
+      userMessage: saved !== undefined ? getDeckyTranslator()("account.providerSettingsSaved") : getDeckyTranslator()("account.providerSettingsSaveFailed"),
       connectionState: readSteamConnectionState(),
     };
   } else {

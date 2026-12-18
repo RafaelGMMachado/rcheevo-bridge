@@ -1,4 +1,5 @@
 import type { KeyValueStore } from "./platform";
+import { createTranslator, normalizeLanguagePreference, type LanguagePreference, type Translate } from "./i18n";
 
 export const ACHIEVEMENT_COMPANION_SETTINGS_STORAGE_KEY =
   "achievement-companion:settings";
@@ -14,12 +15,13 @@ export type ActivityCalendarWeeks = (typeof ACTIVITY_CALENDAR_WEEK_OPTIONS)[numb
 export const RECENT_ACTIVITY_INTERVAL_OPTIONS = ["7d", "14d", "30d", "12w", "12m"] as const;
 export type RecentActivityInterval = (typeof RECENT_ACTIVITY_INTERVAL_OPTIONS)[number];
 
-export function formatRecentActivityInterval(interval: RecentActivityInterval): string {
-  if (interval === "7d") return "7 days";
-  if (interval === "14d") return "14 days";
-  if (interval === "30d") return "30 days";
-  if (interval === "12w") return "12 weeks";
-  return "12 months";
+const englishTranslator = createTranslator("en");
+
+export function formatRecentActivityInterval(
+  interval: RecentActivityInterval,
+  t: Translate = englishTranslator,
+): string {
+  return t(`interval.${interval}`);
 }
 
 export type CompletionProgressFilter = "all" | "unfinished" | "beaten" | "mastered";
@@ -77,6 +79,8 @@ export const DEFAULT_GAME_PAGE_ACHIEVEMENT_BADGE_COLORS: GamePageAchievementBadg
 };
 
 export interface AchievementCompanionSettings {
+  /** "system" follows the Steam/system language; unsupported languages fall back to English. */
+  readonly language: LanguagePreference;
   readonly theme: AchievementCompanionTheme;
   readonly recentAchievementsCount: AchievementCompanionCount;
   readonly recentlyPlayedCount: AchievementCompanionCount;
@@ -103,6 +107,7 @@ export interface AchievementCompanionSettings {
 }
 
 export const DEFAULT_ACHIEVEMENT_COMPANION_SETTINGS: AchievementCompanionSettings = {
+  language: "system",
   theme: "ac-blue",
   recentAchievementsCount: 5,
   recentlyPlayedCount: 5,
@@ -243,6 +248,7 @@ export function normalizeAchievementCompanionSettings(
   const lastNotifiedUpdateVersion = normalizeOptionalString(value["lastNotifiedUpdateVersion"]);
 
   return {
+    language: normalizeLanguagePreference(value["language"]),
     theme: normalizeTheme(value["theme"]),
     recentAchievementsCount: normalizeCount(
       value["recentAchievementsCount"],
@@ -380,18 +386,7 @@ export async function saveAchievementCompanionSettings(
 
 export function formatCompletionProgressFilterLabel(
   filter: CompletionProgressFilter,
+  t: Translate = englishTranslator,
 ): string {
-  if (filter === "all") {
-    return "All";
-  }
-
-  if (filter === "unfinished") {
-    return "Unfinished";
-  }
-
-  if (filter === "beaten") {
-    return "Beaten";
-  }
-
-  return "Mastered";
+  return t(`completionFilter.${filter}`);
 }

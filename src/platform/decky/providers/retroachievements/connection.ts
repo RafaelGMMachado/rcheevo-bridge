@@ -3,6 +3,7 @@ import type { AppError } from "@core/errors";
 import type { RetroAchievementsProviderConfig } from "../../../../providers/retroachievements";
 import { RetroAchievementsRequestError } from "../../../../providers/retroachievements/client/transport";
 import { callDeckyBackendMethod } from "../../decky-backend-bridge";
+import { getDeckyTranslator } from "../../decky-i18n";
 import { readDeckyStorageText, removeDeckyStorageText, writeDeckyStorageText } from "../../storage";
 
 const CONNECTION_STORAGE_KEY = "achievement-companion:decky:retroachievements:connection:v1";
@@ -185,9 +186,7 @@ export function classifyRetroAchievementsConnectionFailure(error: unknown): Retr
 }
 
 function failureMessage(kind: RetroAchievementsConnectionFailureKind): string {
-  return kind === "authentication"
-    ? "RetroAchievements authentication failed. Your saved username or API key is no longer valid."
-    : "Unable to refresh RetroAchievements.";
+  return getDeckyTranslator()(kind === "authentication" ? "raAccount.authenticationFailed" : "raAccount.refreshFailed");
 }
 
 export function markRetroAchievementsAuthenticatedSuccess(refreshedAt = Date.now()): RetroAchievementsConnectionState {
@@ -239,10 +238,13 @@ export function getRetroAchievementsConnectionBanner(
   state: RetroAchievementsConnectionState,
 ): string | undefined {
   if (state.status === "connected" || state.status === "unknown") return undefined;
+  const t = getDeckyTranslator();
   const cachedAt = state.lastSuccessfulRefreshAt !== undefined
-    ? ` Showing cached data from ${new Date(state.lastSuccessfulRefreshAt).toLocaleString()}.`
-    : state.isShowingCachedData ? " Showing cached data." : "";
-  return `${state.errorMessage ?? failureMessage(state.failureKind ?? "unknown")}${cachedAt}`;
+    ? ` ${t("account.showingCachedDataFrom", { time: new Date(state.lastSuccessfulRefreshAt).toLocaleString() })}`
+    : state.isShowingCachedData ? ` ${t("account.showingCachedData")}` : "";
+  // The stored message was written in the language of its day; the kind re-translates it.
+  const message = state.failureKind !== undefined ? failureMessage(state.failureKind) : state.errorMessage ?? failureMessage("unknown");
+  return `${message}${cachedAt}`;
 }
 
 export async function validateAndSaveRetroAchievementsCredentials(args: {
@@ -257,10 +259,11 @@ export async function validateAndSaveRetroAchievementsCredentials(args: {
     readonly recentlyPlayedCount?: RetroAchievementsProviderConfig["recentlyPlayedCount"];
   }) => Promise<RetroAchievementsProviderConfig | undefined>;
 }): Promise<RetroAchievementsCredentialSaveResult> {
+  const t = getDeckyTranslator();
   const username = args.username.trim();
   const apiKeyDraft = args.apiKeyDraft.trim();
   if (username.length === 0 || apiKeyDraft.length === 0) {
-    return { saved: false, userMessage: "Enter your RetroAchievements username and API key to continue.", connectionState: readRetroAchievementsConnectionState() };
+    return { saved: false, userMessage: t("raAccount.enterCredentials"), connectionState: readRetroAchievementsConnectionState() };
   }
 
   let validation: RetroAchievementsValidationResponse;
@@ -271,7 +274,7 @@ export async function validateAndSaveRetroAchievementsCredentials(args: {
     );
   } catch (error) {
     const state = markRetroAchievementsRefreshFailure(error, { isShowingCachedData: false });
-    return { saved: false, userMessage: "Unable to contact RetroAchievements. Please try again.", connectionState: state };
+    return { saved: false, userMessage: t("raAccount.contactFailed"), connectionState: state };
   }
 
   if (validation.ok !== true) {
@@ -285,17 +288,15 @@ export async function validateAndSaveRetroAchievementsCredentials(args: {
     );
     return {
       saved: false,
-      userMessage: kind === "authentication"
-        ? "Invalid RetroAchievements username or API key. Please check your credentials and try again."
-        : "Unable to contact RetroAchievements. Please try again.",
+      userMessage: t(kind === "authentication" ? "raAccount.invalidCredentials" : "raAccount.contactFailed"),
       connectionState: state,
     };
   }
 
   const savedConfig = await args.save({ username, apiKeyDraft, ...(args.recentAchievementsCount !== undefined ? { recentAchievementsCount: args.recentAchievementsCount } : {}), ...(args.recentlyPlayedCount !== undefined ? { recentlyPlayedCount: args.recentlyPlayedCount } : {}) });
   if (savedConfig === undefined) {
-    return { saved: false, userMessage: "Unable to save provider settings right now.", connectionState: readRetroAchievementsConnectionState() };
+    return { saved: false, userMessage: t("account.providerSettingsSaveFailed"), connectionState: readRetroAchievementsConnectionState() };
   }
   const state = markRetroAchievementsAuthenticatedSuccess();
-  return { saved: true, userMessage: "Provider settings saved.", connectionState: state };
+  return { saved: true, userMessage: t("account.providerSettingsSaved"), connectionState: state };
 }

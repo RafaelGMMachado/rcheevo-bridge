@@ -3,6 +3,7 @@ import type { AppError } from "@core/errors";
 import type { SteamProviderConfig } from "../../../../providers/steam";
 import { SteamRequestError } from "../../../../providers/steam/client/transport";
 import { callDeckyBackendMethod } from "../../decky-backend-bridge";
+import { getDeckyTranslator } from "../../decky-i18n";
 import { readDeckyStorageText, removeDeckyStorageText, writeDeckyStorageText } from "../../storage";
 
 const CONNECTION_STORAGE_KEY = "achievement-companion:decky:steam:connection:v1";
@@ -100,10 +101,11 @@ export function classifySteamConnectionFailure(error: unknown): SteamConnectionF
 }
 
 function message(kind: SteamConnectionFailureKind): string {
-  if (kind === "authentication") return "Steam authentication failed. Your saved API key is no longer valid.";
-  if (kind === "account") return "Unable to find that Steam account. Please check the SteamID64 and try again.";
-  if (kind === "privacy") return "Steam connected, but some profile or game data is not publicly accessible.";
-  return "Unable to refresh Steam.";
+  const t = getDeckyTranslator();
+  if (kind === "authentication") return t("steamAccount.authenticationFailed");
+  if (kind === "account") return t("steamAccount.accountNotFound");
+  if (kind === "privacy") return t("steamAccount.privacyRestricted");
+  return t("steamAccount.refreshFailed");
 }
 
 export function markSteamAuthenticatedSuccess(refreshedAt = Date.now()): SteamConnectionState { return setState({ version: 1, status: "connected", lastSuccessfulRefreshAt: refreshedAt, isShowingCachedData: false }); }
@@ -120,8 +122,10 @@ export function markSteamCachedDashboardRestored(cachedAt: number | undefined): 
 }
 export function getSteamConnectionBanner(state: SteamConnectionState): string | undefined {
   if (state.status === "unknown" || state.status === "connected") return undefined;
-  const cached = state.lastSuccessfulRefreshAt !== undefined ? ` Showing cached data from ${new Date(state.lastSuccessfulRefreshAt).toLocaleString()}.` : state.isShowingCachedData ? " Showing cached data." : "";
-  return `${state.errorMessage ?? message(state.failureKind ?? "unknown")}${cached}`;
+  const t = getDeckyTranslator();
+  const cached = state.lastSuccessfulRefreshAt !== undefined ? ` ${t("account.showingCachedDataFrom", { time: new Date(state.lastSuccessfulRefreshAt).toLocaleString() })}` : state.isShowingCachedData ? ` ${t("account.showingCachedData")}` : "";
+  // The stored message was written in the language of its day; the kind re-translates it.
+  return `${state.failureKind !== undefined ? message(state.failureKind) : state.errorMessage ?? message("unknown")}${cached}`;
 }
 
 export async function validateAndSaveSteamConfiguration(args: {
@@ -129,22 +133,23 @@ export async function validateAndSaveSteamConfiguration(args: {
   readonly apiKeyDraft: string;
   readonly save: (config: Omit<SteamProviderConfig, "hasApiKey"> & { readonly apiKeyDraft: string }) => Promise<SteamProviderConfig | undefined>;
 }): Promise<SteamCredentialSaveResult> {
+  const t = getDeckyTranslator();
   const steamId64 = args.config.steamId64.trim();
   const apiKeyDraft = args.apiKeyDraft.trim();
-  if (!/^\d{15,20}$/u.test(steamId64)) return { saved: false, userMessage: "Unable to find that Steam account. Please check the SteamID64 and try again.", connectionState: markSteamRefreshFailure({ category: "account" }, { isShowingCachedData: false }) };
-  if (apiKeyDraft.length === 0) return { saved: false, userMessage: "Enter your SteamID64 and API key to continue.", connectionState: readSteamConnectionState() };
+  if (!/^\d{15,20}$/u.test(steamId64)) return { saved: false, userMessage: t("steamAccount.accountNotFound"), connectionState: markSteamRefreshFailure({ category: "account" }, { isShowingCachedData: false }) };
+  if (apiKeyDraft.length === 0) return { saved: false, userMessage: t("steamAccount.enterCredentials"), connectionState: readSteamConnectionState() };
   let validation: SteamValidationResponse;
   try { validation = await callDeckyBackendMethod<SteamValidationResponse>("validate_steam_credentials", { steamId64, apiKey: apiKeyDraft }); }
-  catch (error) { const state = markSteamRefreshFailure(error, { isShowingCachedData: false }); return { saved: false, userMessage: "Unable to contact Steam. Please try again.", connectionState: state }; }
+  catch (error) { const state = markSteamRefreshFailure(error, { isShowingCachedData: false }); return { saved: false, userMessage: t("steamAccount.contactFailed"), connectionState: state }; }
   if (validation.ok !== true) {
     const failure = { statusCode: validation.failure?.statusCode, category: validation.failure?.category };
     const kind = classifySteamConnectionFailure(failure);
     const state = markSteamRefreshFailure(failure, { isShowingCachedData: false });
-    const userMessage = kind === "authentication" ? "Invalid Steam Web API key. Please check your API key and try again." : kind === "account" ? "Unable to find that Steam account. Please check the SteamID64 and try again." : kind === "privacy" ? "Steam connected, but some profile or game data is not publicly accessible." : "Unable to contact Steam. Please try again.";
+    const userMessage = t(kind === "authentication" ? "steamAccount.invalidApiKey" : kind === "account" ? "steamAccount.accountNotFound" : kind === "privacy" ? "steamAccount.privacyRestricted" : "steamAccount.contactFailed");
     return { saved: false, userMessage, connectionState: state };
   }
   const saved = await args.save({ ...args.config, steamId64, apiKeyDraft });
-  if (saved === undefined) return { saved: false, userMessage: "Unable to save provider settings right now.", connectionState: readSteamConnectionState() };
+  if (saved === undefined) return { saved: false, userMessage: t("account.providerSettingsSaveFailed"), connectionState: readSteamConnectionState() };
   const state = markSteamAuthenticatedSuccess();
-  return { saved: true, userMessage: "Provider settings saved.", connectionState: state };
+  return { saved: true, userMessage: t("account.providerSettingsSaved"), connectionState: state };
 }

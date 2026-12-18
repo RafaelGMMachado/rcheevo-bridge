@@ -166,6 +166,7 @@ function isSteamAchievementTabsProps(props: unknown): props is SteamTabbedPagePr
 
 // How often to confirm the jsx patch still wraps any patch another plugin added after it.
 const JSX_PATCH_CHECK_MS = 1000;
+const STORE_SEARCH_INTERVAL_MS = 5000;
 
 interface NativeSteamRuntimeWindow {
   appStore?: {
@@ -381,6 +382,9 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
   let pagePatched = false;
   let detailsPatched = false;
   let personalPatched = false;
+  // Steam's December 2026 client no longer exports this store, so the search fails every time;
+  // it scans every module, so retry at most this often.
+  let personalSearchedAt: number | undefined;
   let progressPatched = false;
   let activityPatched = false;
   let communityPatched = false;
@@ -659,7 +663,11 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
     if (detailsPatched && personalPatched && progressPatched) return;
     const detailsStore = runtime.appDetailsStore;
     const progressCache = runtime.appAchievementProgressCache;
-    const personalStore = findSteamPersonalAchievementsStore();
+    let personalStore: SteamPersonalAchievementsStore | undefined;
+    if (!personalPatched && (personalSearchedAt === undefined || Date.now() - personalSearchedAt >= STORE_SEARCH_INTERVAL_MS)) {
+      personalSearchedAt = Date.now();
+      personalStore = findSteamPersonalAchievementsStore();
+    }
     if (!detailsPatched && detailsStore !== undefined && typeof detailsStore.GetAchievements === "function") {
       patches.push(replacePatch(detailsStore, "GetAchievements", ([rawAppId]) => {
         const appId = toAppId(rawAppId);
@@ -808,7 +816,9 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
         return originalSections;
       }
       const model = getModel(appId);
-      if (!detailsPatched || !personalPatched || model === undefined) {
+      // The personal store is optional: since the December 2026 client the game page reads
+      // achievements only through React Query, which the query bridge answers.
+      if (!detailsPatched || model === undefined) {
         return originalSections;
       }
       const achievementSections = withNativeSteamAchievementsSection(originalSections, overview, appId, model);

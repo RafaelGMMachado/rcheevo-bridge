@@ -253,10 +253,7 @@ function findSteamCommunityFeedClass(): SteamCommunityFeedClass | undefined {
       try {
         applyHookStubs({ useId: () => "achievement-companion-community" });
         const feedClass = (value as (props: { appid: number }) => ReactElement)({ appid: 0 })?.type as SteamCommunityFeedClass | undefined;
-        if (typeof feedClass?.prototype?.render === "function"
-          && typeof feedClass.prototype.BindInnerContainer === "function"
-          && typeof feedClass.prototype.AutoLoadAdditionalContent === "function"
-          && typeof feedClass.prototype.LoadAdditionalContent === "function") {
+        if (isSteamCommunityFeedClass(feedClass) && typeof feedClass.prototype.render === "function") {
           return feedClass;
         }
       } catch {
@@ -267,6 +264,15 @@ function findSteamCommunityFeedClass(): SteamCommunityFeedClass | undefined {
     }
   }
   return undefined;
+}
+
+/** Steam's Community feed class, recognised by the loader methods it alone has. */
+function isSteamCommunityFeedClass(type: unknown): type is SteamCommunityFeedClass {
+  if (typeof type !== "function") return false;
+  const prototype = (type as { prototype?: Record<string, unknown> }).prototype;
+  return typeof prototype?.["BindInnerContainer"] === "function"
+    && typeof prototype["AutoLoadAdditionalContent"] === "function"
+    && typeof prototype["LoadAdditionalContent"] === "function";
 }
 
 function findSteamCommunitySectionPrimitives(): NativeSteamCommunitySectionPrimitives | undefined {
@@ -379,7 +385,8 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
   const communityPrimitives = findSteamCommunitySectionPrimitives();
   // Steam's December 2026 client exports neither its section components nor its Community feed.
   // The jsx patch picks the section components up from the achievements section as Steam renders
-  // it, and swaps the Community feed for this plugin's view (see communitySectionFor).
+  // it, and swaps the Community feed for this plugin's view wherever Steam creates the feed: the
+  // client has two section layouts, and only one wraps the feed in a named section.
   let sectionPrimitives: NativeSteamCommunitySectionPrimitives | undefined = communityPrimitives;
   const sectionPrimitiveListeners = new Set<() => void>();
   const subscribeSectionPrimitives = (listener: () => void): (() => void) => {
@@ -958,11 +965,9 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
         if (typeof props === "object" && props !== null) {
           const record = props as Record<string, unknown>;
           if (sectionPrimitives === undefined) captureSectionPrimitives(type, record);
-          if (record["name"] === "community" && activePage !== undefined && record["parent"] === activePage.instance) {
-            const children = communitySectionFor(activePage);
-            if (children !== undefined) {
-              return createElement(type as string, { ...record, children, ...(key === undefined ? {} : { key }) });
-            }
+          if (activePage !== undefined && record["appid"] === activePage.appId && isSteamCommunityFeedClass(type)) {
+            const community = communitySectionFor(activePage);
+            if (community !== undefined) return key === undefined ? community : createElement(CommunitySection, { ...community.props, key });
           }
         }
         if (!isSteamAchievementTabsProps(props)) return callOriginal;

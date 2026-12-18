@@ -12,6 +12,50 @@ const ACHIEVEMENT_QUERY_KINDS = new Set([...SCHEMA_QUERY_KINDS, "globalpercentag
 
 interface SteamQuery {
   readonly queryKey?: readonly unknown[];
+  readonly select?: unknown;
+}
+
+interface SchemaAchievementIcons {
+  readonly internal_key?: unknown;
+  readonly icon_achieved?: unknown;
+  readonly icon_unachieved?: unknown;
+}
+
+interface SchemaGroups<T> {
+  readonly groups?: readonly { readonly achievements?: readonly T[] }[];
+}
+
+// Steam's schema select prefixes every icon with its own CDN path, which breaks the full
+// RetroAchievements URLs the schema carries. Run it, then put the original icons back.
+const iconPreservingSelects = new WeakMap<(data: unknown) => unknown, (data: unknown) => unknown>();
+
+function preserveSchemaIcons(select: (data: unknown) => unknown): (data: unknown) => unknown {
+  let wrapped = iconPreservingSelects.get(select);
+  if (wrapped === undefined) {
+    wrapped = (data: unknown) => {
+      const selected = select(data);
+      const icons = new Map<unknown, SchemaAchievementIcons>();
+      for (const group of (data as SchemaGroups<SchemaAchievementIcons> | undefined)?.groups ?? []) {
+        for (const achievement of group.achievements ?? []) icons.set(achievement.internal_key, achievement);
+      }
+      if (typeof selected !== "object" || selected === null || icons.size === 0) return selected;
+      const result = selected as SchemaGroups<SchemaAchievementIcons>;
+      return {
+        ...result,
+        groups: result.groups?.map((group) => ({
+          ...group,
+          achievements: group.achievements?.map((achievement) => {
+            const original = icons.get(achievement.internal_key);
+            return original === undefined
+              ? achievement
+              : { ...achievement, icon_achieved: original.icon_achieved, icon_unachieved: original.icon_unachieved };
+          }),
+        })),
+      };
+    };
+    iconPreservingSelects.set(select, wrapped);
+  }
+  return wrapped;
 }
 
 interface SteamQueryClient {
@@ -172,7 +216,16 @@ export function createNativeSteamAchievementQueryBridge(options: {
         if (typeof defaulted !== "object" || defaulted === null) return defaulted;
         const query = shortcutAchievementQuery((defaulted as SteamQuery).queryKey);
         if (query === undefined || !options.isShortcutAppId(query.appId)) return defaulted;
-        return { ...defaulted, queryFn: async () => answer(query), retry: false, staleTime: Infinity };
+        const select = (defaulted as SteamQuery).select;
+        return {
+          ...defaulted,
+          queryFn: async () => answer(query),
+          retry: false,
+          staleTime: Infinity,
+          ...(SCHEMA_QUERY_KINDS.has(query.kind) && typeof select === "function"
+            ? { select: preserveSchemaIcons(select as (data: unknown) => unknown) }
+            : {}),
+        };
       }));
     }
   }

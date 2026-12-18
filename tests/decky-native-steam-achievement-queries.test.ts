@@ -67,6 +67,23 @@ test("Steam achievement queries for shortcuts are answered from the RA model", (
     assert.deepEqual(await schemaV2Options.queryFn(), schema);
     assert.equal(options(["achievements", 570, "schema_v2"]).queryFn, steamQueryFn);
 
+    // Steam's select prefixes icons with its CDN path; the RetroAchievements URLs must survive it.
+    const steamSelect = (data) => ({
+      ...data,
+      groups: data.groups.map((group) => ({
+        ...group,
+        name: "Base game",
+        achievements: group.achievements.map((a) => ({ ...a, icon_achieved: "https://cdn/apps/1/" + a.icon_achieved })),
+      })),
+    });
+    const selectOptions = client.defaultQueryOptions({ queryKey: ["achievements", 3089281141, "schema_v2"], queryFn: steamQueryFn, select: steamSelect });
+    const selected = selectOptions.select(await selectOptions.queryFn());
+    assert.equal(selected.groups[0].name, "Base game");
+    assert.equal(selected.groups[0].achievements[0].icon_achieved, "https://media.retroachievements.org/Badge/111.png");
+    assert.equal(selected.groups[0].achievements[0].icon_unachieved, "https://media.retroachievements.org/Badge/111_lock.png");
+    assert.equal(client.defaultQueryOptions({ queryKey: ["achievements", 3089281141, "schema_v2"], select: steamSelect }).select, selectOptions.select);
+    assert.equal(client.defaultQueryOptions({ queryKey: ["achievements", 570, "schema_v2"], select: steamSelect }).select, steamSelect);
+
     const percentages = await options(["achievements", 3089281141, "globalpercentages"]).queryFn();
     assert.deepEqual(percentages, { percentages: { 1: 42, 2: 5 } });
 

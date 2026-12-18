@@ -1,6 +1,6 @@
 import { routerHook } from "@decky/api";
 import { afterPatch, appDetailsClasses, applyHookStubs, callOriginal, createModuleMapping, createReactTreePatcher, findInReactTree, findModuleByExport, findModuleExport, Navigation, removeHookStubs, replacePatch, type Patch } from "@decky/ui";
-import { createElement, useLayoutEffect, useRef, type ReactElement } from "react";
+import { createElement, isValidElement, useLayoutEffect, useRef, useSyncExternalStore, type ElementType, type ReactElement } from "react";
 import type { RetroAchievementsAchievementMode } from "@core/settings";
 import { DECKY_GAME_PAGE_ACHIEVEMENT_ROUTE_PATTERN } from "./decky-game-page-achievement-route";
 import {
@@ -377,6 +377,19 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
   const unavailableAppIds = new Set<number>();
   const revisions = new Map<number, SteamObservableBox>();
   const communityPrimitives = findSteamCommunitySectionPrimitives();
+  // Steam's December 2026 client exports neither its section components nor its Community feed.
+  // The jsx patch picks the section components up from the achievements section as Steam renders
+  // it, and swaps the Community feed for this plugin's view (see communitySectionFor).
+  let sectionPrimitives: NativeSteamCommunitySectionPrimitives | undefined = communityPrimitives;
+  const sectionPrimitiveListeners = new Set<() => void>();
+  const subscribeSectionPrimitives = (listener: () => void): (() => void) => {
+    sectionPrimitiveListeners.add(listener);
+    return () => { sectionPrimitiveListeners.delete(listener); };
+  };
+  function CommunitySection({ models }: { readonly models: NonNullable<ReturnType<typeof buildNativeRetroAchievementsCommunityModels>> }): ReactElement | null {
+    const primitives = useSyncExternalStore(subscribeSectionPrimitives, () => sectionPrimitives, () => sectionPrimitives);
+    return primitives === undefined ? null : createElement(DeckyNativeRetroAchievementsCommunity, { models, primitives });
+  }
   let activePage: ActivePage | undefined;
   let observableFactory: SteamObservableFactory | undefined;
   let pagePatched = false;
@@ -838,7 +851,7 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
         activitySections,
         overview,
         appId,
-        communityPrimitives !== undefined && communityModels !== undefined,
+        communityModels !== undefined && (communityPrimitives !== undefined || jsxRuntime !== undefined),
       );
     }));
     pagePatched = true;
@@ -942,6 +955,16 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
       }
       const patch = replacePatch(jsxRuntime, name, (args) => {
         const [type, props, key] = args as [unknown, unknown, string | number | undefined];
+        if (typeof props === "object" && props !== null) {
+          const record = props as Record<string, unknown>;
+          if (sectionPrimitives === undefined) captureSectionPrimitives(type, record);
+          if (record["name"] === "community" && activePage !== undefined && record["parent"] === activePage.instance) {
+            const children = communitySectionFor(activePage);
+            if (children !== undefined) {
+              return createElement(type as string, { ...record, children, ...(key === undefined ? {} : { key }) });
+            }
+          }
+        }
         if (!isSteamAchievementTabsProps(props)) return callOriginal;
         const appId = toAppId(props.tabs[0]?.content?.props?.appid);
         if (appId === undefined || !isShortcutAppId(runtime, appId) || getVisibleModel(appId) === undefined) return callOriginal;
@@ -949,6 +972,28 @@ export function ensureDeckyNativeSteamAchievementsRegistered(): () => void {
       });
       jsxPatches.set(name, { patch, patched: jsxRuntime[name] });
     }
+  }
+
+  /** Steam's achievements section: `jsx(Section, { label, rightColumnSection, availableOffline, children: jsx(Body) })`. */
+  function captureSectionPrimitives(type: unknown, props: Record<string, unknown>): void {
+    if (props["rightColumnSection"] !== true || typeof props["label"] !== "string" || !("availableOffline" in props)) return;
+    const body = props["children"];
+    if (type === undefined || type === null || !isValidElement(body) || typeof body.type !== "function") return;
+    sectionPrimitives = { Section: type as ElementType, Body: body.type as ElementType } as NativeSteamCommunitySectionPrimitives;
+    for (const listener of sectionPrimitiveListeners) listener();
+  }
+
+  function communitySectionFor(page: ActivePage): ReactElement | undefined {
+    if (!page.verified || !isCurrentLibraryRootPage(page.appId)) return undefined;
+    const projection = getProjection(page.appId);
+    if (projection === undefined) return undefined;
+    const models = buildNativeRetroAchievementsCommunityModels({
+      stats: projection.communityStats,
+      ...(projection.achievementsAvailableSince !== undefined
+        ? { achievementsAvailableSince: projection.achievementsAvailableSince }
+        : {}),
+    });
+    return models === undefined ? undefined : createElement(CommunitySection, { models });
   }
 
   keepJsxPatchOutermost();

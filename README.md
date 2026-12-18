@@ -24,6 +24,7 @@ recognizes, the game's achievements, unlock history and community stats show up 
 ## Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -59,6 +60,33 @@ recognizes, the game's achievements, unlock history and community stats show up 
   RetroAchievements, game without achievements yet, ROM not found) and shows loading progress.
 - **English and Brazilian Portuguese.** The plugin follows Steam's language and falls back to
   English for any other; a setting picks one explicitly.
+
+## Screenshots
+
+### Game page
+
+The Achievements section of a shortcut's game page, in the desktop client and in Big Picture.
+
+<p align="center">
+  <img src="docs/images/game-page-desktop.png" alt="Achievements section of a Dragon Ball Z: Budokai Tenkaichi 3 shortcut's game page in the Steam desktop client: all 153 of 153 achievements unlocked, the latest one, All Skill, No Issue, and a row of its other achievement icons" width="560">
+</p>
+
+<p align="center">
+  <img src="docs/images/game-page-big-picture.png" alt="The same Achievements section in Big Picture mode: 153 of 153 unlocked, the latest achievement with 2.4% of players having it, and a row of achievement icons" width="100%">
+</p>
+
+### Big Picture
+
+The game's full achievements page, and the achievements panel of the in-game menu (Steam
+button) while the game runs.
+
+<p align="center">
+  <img src="docs/images/achievements-big-picture.png" alt="Big Picture achievements page for Dragon Ball Z: Budokai Tenkaichi 3 with its box art, 153 of 153 achievements unlocked, 92 rare, and the list of unlocked achievements with their unlock dates" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/in-game-menu-big-picture.png" alt="Achievements panel of Big Picture's in-game menu while the game runs, listing unlocked achievements with their icons, descriptions and unlock dates" width="100%">
+</p>
 
 ## How it works
 
@@ -141,7 +169,7 @@ Open Millennium's settings in Steam and select **Rcheevo Bridge**:
 | **ROM** · Not recognized | **ROM** · Não identificada | The ROM could not be hashed or matched unambiguously. |
 
 Network or credential problems never show a badge, so a temporary failure is not mistaken for a
-game without achievements. The screenshots below show the Portuguese badge.
+game without achievements.
 
 <table>
   <tr>
@@ -149,8 +177,8 @@ game without achievements. The screenshots below show the Portuguese badge.
     <th width="50%">Platform not supported by RetroAchievements</th>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/badge-no-achievements.png" alt="Game page badge reading NO RA, Sem conquistas, on a Ben 10: Alien Force shortcut" width="100%"></td>
-    <td width="50%"><img src="docs/images/badge-unsupported-platform.png" alt="Game page badge reading SEM SUPORTE, Console fora do RA, on a Nintendo Switch shortcut for The Legend of Zelda: Breath of the Wild" width="100%"></td>
+    <td width="50%"><img src="docs/images/badge-no-achievements.png" alt="Game page badge reading ON RA, No achievements"></td>
+    <td width="50%"><img src="docs/images/badge-unsupported-platform.png" alt="Game page badge reading UNSUPPORTED, Console not on RA"></td>
   </tr>
 </table>
 

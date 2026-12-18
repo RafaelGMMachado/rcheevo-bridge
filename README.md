@@ -57,6 +57,8 @@ recognizes, the game's achievements, unlock history and community stats show up 
   the background so first visits do not wait for the console catalogue.
 - **Game page badge** that explains shortcuts without achievements (platform or game not on
   RetroAchievements, game without achievements yet, ROM not found) and shows loading progress.
+- **English and Brazilian Portuguese.** The plugin follows Steam's language and falls back to
+  English for any other; a setting picks one explicitly.
 
 ## How it works
 
@@ -118,6 +120,7 @@ Open Millennium's settings in Steam and select **Rcheevo Bridge**:
 
 | Setting | Description |
 |---|---|
+| Language | *System default* follows Steam's language: Portuguese for any Portuguese Steam language, English otherwise. Or pick English or Português (Brasil). |
 | Username / Web API key | Your RetroAchievements credentials. The key is checked against the API before it is saved. |
 | Show badge on loaded games | Off by default: the badge shows while a game loads and for shortcuts without achievements, then hides. Turn on to keep it visible with your progress. |
 
@@ -127,18 +130,18 @@ Open Millennium's settings in Steam and select **Rcheevo Bridge**:
 
 ## Game page badge
 
-| Badge | Meaning |
-|---|---|
-| *loading ring* | The shortcut is being identified or its progress is loading. |
-| **SEM SUPORTE** · Jogo fora do RA | The ROM hash is not in RetroAchievements. |
-| **NO RA** · Sem conquistas | The game exists on RetroAchievements but has no achievements yet. |
-| **SEM SUPORTE** · Console fora do RA | RetroAchievements does not support the platform (e.g. Nintendo Switch). |
-| **ROM** · Não encontrada | The ROM path in the shortcut could not be read. |
-| **ROM** · ZIP não suportado | ROMs inside `.zip` archives are not hashed yet. |
-| **ROM** · Não identificada | The ROM could not be hashed or matched unambiguously. |
+| Badge (English) | Badge (Português) | Meaning |
+|---|---|---|
+| *loading ring* | *loading ring* | The shortcut is being identified or its progress is loading. |
+| **UNSUPPORTED** · Game not on RA | **SEM SUPORTE** · Jogo fora do RA | The ROM hash is not in RetroAchievements. |
+| **ON RA** · No achievements | **NO RA** · Sem conquistas | The game exists on RetroAchievements but has no achievements yet. |
+| **UNSUPPORTED** · Console not on RA | **SEM SUPORTE** · Console fora do RA | RetroAchievements does not support the platform (e.g. Nintendo Switch). |
+| **ROM** · Not found | **ROM** · Não encontrada | The ROM path in the shortcut could not be read. |
+| **ROM** · ZIP not supported | **ROM** · ZIP não suportado | ROMs inside `.zip` archives are not hashed yet. |
+| **ROM** · Not recognized | **ROM** · Não identificada | The ROM could not be hashed or matched unambiguously. |
 
 Network or credential problems never show a badge, so a temporary failure is not mistaken for a
-game without achievements. Badge texts are currently in Portuguese.
+game without achievements. The screenshots below show the Portuguese badge.
 
 <table>
   <tr>
@@ -162,7 +165,7 @@ until they finish. Disable such plugins if the delay matters to you.
 Steam running without a window. End `steam.exe`, `steamwebhelper.exe` and
 `millennium.luavm64.exe` in Task Manager and start Steam again; prefer **Steam → Exit** to restart.
 
-**A game shows "SEM SUPORTE · Jogo fora do RA" but it is on RetroAchievements.** Rcheevo Bridge
+**A game shows "UNSUPPORTED · Game not on RA" but it is on RetroAchievements.** Rcheevo Bridge
 only matches ROMs whose hash RetroAchievements lists for the game. Check the game's *Supported
 Game Files* on retroachievements.org; a different revision or a patched dump will not match.
 
@@ -176,7 +179,7 @@ are written by Steam to `Steam\logs\webhelper_js.txt`.
   hashed. Plain ISO images work.
 - ROM paths with non-ASCII characters may fail to hash.
 - Clicking the game page badge does nothing yet.
-- Badge texts are in Portuguese only.
+- Only English and Brazilian Portuguese are translated.
 
 ## Privacy
 
@@ -204,6 +207,14 @@ pnpm test
 The Lua backend in `millennium/backend/` needs no build step; it runs on Millennium's Lua runtime
 with its `http`, `fs`, `json` and `utils` modules.
 
+### Translations
+
+UI text lives in `src/core/i18n/locales/`. `en.ts` is the reference catalog and the fallback for
+any missing key. To add a language, copy `pt-BR.ts` to `<tag>.ts` (a BCP 47 tag), translate it,
+and list it in `SUPPORTED_LANGUAGES`, `CATALOGS` and `LANGUAGE_NATIVE_NAMES` in
+`src/core/i18n/index.ts`. Keep each `{placeholder}` as it is; the tests check that every
+catalog has every key with the same placeholders.
+
 ## Project structure
 
 | Path | Contents |
@@ -212,6 +223,7 @@ with its `http`, `fs`, `json` and `utils` modules.
 | `millennium/frontend/` | Plugin entry point, settings panel, and the compatibility layer that runs the inherited UI code on `@steambrew/client`. |
 | `millennium/backend/` | Lua backend: credentials, RetroAchievements requests (disk-cached, fetched in parallel), shortcut parsing and ROM hashing. |
 | `src/` | TypeScript inherited from Achievement Companion: RetroAchievements provider, native Steam view integration, game page badge. |
+| `src/core/i18n/` | Language detection and the English and Portuguese text catalogs. |
 | `native/ra_hash/` | C helper that hashes ROMs with rcheevos. `windows/` stubs the GameCube/Wii disc library. |
 | `scripts/` | Windows helper build, post-build asset inlining, test runner. |
 | `tests/` | Node test suite for the inherited TypeScript code. |

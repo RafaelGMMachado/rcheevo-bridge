@@ -17,7 +17,7 @@ local modules_loaded, modules_error = pcall(function()
   rom_hash = require("ac_rom_hash")
 end)
 
-local PLUGIN_VERSION = "0.1.0"
+local PLUGIN_VERSION = "0.3.0"
 local REQUEST_TIMEOUT_SECONDS = 20
 local SLOW_REQUEST_LOG_THRESHOLD_MS = 2000
 -- Disk cache TTLs for endpoints whose answers carry no data about the signed-in account. The
